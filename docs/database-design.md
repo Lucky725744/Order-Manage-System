@@ -45,7 +45,7 @@ Add the following to every OMS-owned table, including mapping and append-only ta
 | `created_at`, `updated_at` | nullable timestamps | Laravel timestamps. Append-only records never update `updated_at`. |
 | `deleted_at` | nullable timestamp | Soft-delete marker on mutable tables; omitted on append-only tables and mapping tables (their removals are tracked in `audit_logs`). |
 
-For records created by seeders/system jobs, actor fields can be null or point to a dedicated system user; never fabricate an end-user actor. Set actor fields in application services from the authenticated user, not from request payload fields. The initial implementation is in `osm-api/database/migrations/2026_12_03_000000_create_oms_tables.php`; it extends the existing users table and creates the OMS tables described above.
+For records created by seeders/system jobs, actor fields can be null or point to a dedicated system user; never fabricate an end-user actor. Set actor fields in application services from the authenticated user, not from request payload fields. The implementation is split into ordered, table-focused migrations in `osm-api/database/migrations/`; `App\Database\Migrations\AddsAuditActorColumns` provides the shared actor-column definition.
 
 Append-only tables (`order_status_histories`, `inventory_movements`, `audit_logs`) retain their original actor and creation timestamp and are not soft-deleted. Their actor reference is nullable to preserve history if a user account is removed.
 
