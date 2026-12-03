@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('customer_number')->unique();
             $table->string('name')->index();
             $table->string('email')->nullable()->index();
-            $table->string('phone', 40)->nullable();
+            $table->string('mobile', 20)->nullable()->index();
             $table->string('company_name')->nullable();
             $table->json('billing_address')->nullable();
             $table->json('shipping_address')->nullable();

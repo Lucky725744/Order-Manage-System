@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('sku')->unique();
             $table->string('name')->index();
+            $table->string('image_path')->nullable();
             $table->text('description')->nullable();
             $table->decimal('unit_price', 12, 2);
             $table->char('currency', 3)->default('USD');

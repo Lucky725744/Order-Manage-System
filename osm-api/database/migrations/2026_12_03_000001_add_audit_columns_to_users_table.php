@@ -20,10 +20,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->dropForeign(['created_by']);
-            $table->dropForeign(['updated_by']);
-            $table->dropForeign(['deleted_by']);
-            $table->dropColumn(['created_by', 'updated_by', 'deleted_by', 'is_active']);
+            $this->dropAuditActorColumns($table);
+            $table->dropIndex(['is_active']);
+            $table->dropColumn('is_active');
         });
     }
 };
