@@ -22,7 +22,7 @@ class PermissionController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'], 'slug' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:permissions,slug'],
+            'name' => ['required', 'string', 'max:255', 'unique:permissions,name'],
             'description' => ['nullable', 'string'],
         ]);
         $data['created_by'] = $data['updated_by'] = auth()->id();
@@ -44,8 +44,7 @@ class PermissionController extends Controller
     public function update(Request $request, Permission $permission)
     {
         $data = $request->validate([
-            'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'slug' => ['sometimes', 'required', 'string', 'max:255', 'alpha_dash', Rule::unique('permissions', 'slug')->ignore($permission->id)],
+            'name' => ['sometimes', 'required', 'string', 'max:255', Rule::unique('permissions', 'name')->ignore($permission->id)],
             'description' => ['sometimes', 'nullable', 'string'],
         ]);
         $data['updated_by'] = auth()->id();
