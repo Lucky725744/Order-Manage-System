@@ -31,7 +31,7 @@ This document translates the supplied **Technical Assessment** into a first-pass
 | `order_notes` | `order_id FK`, `user_id FK nullable`, `body` | User/system notes shown on the order timeline. Auditable; soft deletion may hide a note while retaining actor/timestamps. Index (`order_id`, `created_at`). |
 | `inventory_movements` | `product_id FK`, `order_id FK nullable`, `movement_type`, `quantity_delta DECIMAL(12,3)`, `quantity_after DECIMAL(12,3)`, `reason` | Append-only stock ledger (`reservation`, `release`, `adjustment`, `fulfillment`). Shared actor/timestamp columns identify the creator; `updated_by`/`deleted_by` remain null. Add a row and update product stock atomically. Index (`product_id`, `created_at`) and (`order_id`). |
 | `audit_logs` | `actor_id FK users nullable`, `subject_type`, `subject_id`, `action`, `old_values JSON nullable`, `new_values JSON nullable`, `ip_address`, `user_agent` | Append-only cross-entity audit trail for order/customer/product changes, status/assignment changes, and administrative actions. Shared actor/timestamp columns identify the audit-entry creator; `updated_by`/`deleted_by` remain null. Index (`subject_type`, `subject_id`, `created_at`), (`actor_id`, `created_at`), and (`action`, `created_at`). Polymorphic subject avoids a foreign key to multiple entity tables; actor is a real FK. |
-| `notifications` | Laravel notifications table: `id UUID`, `type`, `notifiable_type`, `notifiable_id`, `data JSON`, `read_at`, `created_at`, `updated_at` | In-app user notifications; polymorphic recipient, indexed by recipient and read state. Use Laravel's standard notification migration. |
+| `notifications` | Laravel-compatible table: `id UUID`, `type`, `notifiable_type`, `notifiable_id`, `data`, `read_at` | In-app user notifications; polymorphic recipient, indexed by recipient and read state. Includes the shared actor fields to meet the OMS audit convention. |
 
 ### Shared record audit fields
 
@@ -45,7 +45,7 @@ Add the following to every OMS-owned table, including mapping and append-only ta
 | `created_at`, `updated_at` | nullable timestamps | Laravel timestamps. Append-only records never update `updated_at`. |
 | `deleted_at` | nullable timestamp | Soft-delete marker on mutable tables; omitted on append-only tables and mapping tables (their removals are tracked in `audit_logs`). |
 
-For records created by seeders/system jobs, actor fields can be null or point to a dedicated system user; never fabricate an end-user actor. Set actor fields in application services from the authenticated user, not from request payload fields.
+For records created by seeders/system jobs, actor fields can be null or point to a dedicated system user; never fabricate an end-user actor. Set actor fields in application services from the authenticated user, not from request payload fields. The initial implementation is in `osm-api/database/migrations/2026_12_03_000000_create_oms_tables.php`; it extends the existing users table and creates the OMS tables described above.
 
 Append-only tables (`order_status_histories`, `inventory_movements`, `audit_logs`) retain their original actor and creation timestamp and are not soft-deleted. Their actor reference is nullable to preserve history if a user account is removed.
 
