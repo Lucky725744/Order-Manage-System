@@ -1,0 +1,44 @@
+
+# Logs
+*.log
+
+# Operating System
+.DS_Store
+Thumbs.db
+
+# Environment files - never commit any .env file
+.env
+.env.*
+**/.env
+**/.env.*
+
+# PHP / Laravel
+.phpactor.json
+.phpunit.result.cache
+/auth.json
+/vendor/
+/storage/*.key
+/storage/pail
+/bootstrap/cache/*.php
+
+# Laravel generated files
+/public/build
+/public/hot
+/public/storage
+
+# Node.js / Vue.js
+/node_modules/
+/dist/
+/public/build
+
+# IDE and editors
+/.fleet
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+
+# Homestead
+Homestead.json
+Homestead.yaml
