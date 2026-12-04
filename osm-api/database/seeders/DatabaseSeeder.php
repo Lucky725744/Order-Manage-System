@@ -3,8 +3,10 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Models\Role;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,11 +17,21 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call(AccessControlSeeder::class);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $adminConfig = config('seeders.admin_user');
+
+        DB::transaction(function () use ($adminConfig) {
+            $user = User::updateOrCreate(
+                ['email' => $adminConfig['email']],
+                [
+                    'name' => $adminConfig['name'],
+                    'password' => $adminConfig['password'],
+                    'is_active' => true,
+                ],
+            );
+            $adminRole = Role::where('slug', $adminConfig['role_slug'])->firstOrFail();
+            $user->roles()->sync([$adminRole->id]);
+        });
     }
 }
