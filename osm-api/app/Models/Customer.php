@@ -12,7 +12,7 @@ class Customer extends Model
     use SoftDeletes;
     use TracksUserChanges;
 
-    protected $fillable = ['customer_number', 'name', 'email', 'phone', 'company_name', 'billing_address', 'shipping_address', 'is_active', 'created_by', 'updated_by', 'deleted_by'];
+    protected $fillable = ['customer_number', 'name', 'email', 'mobile', 'company_name', 'billing_address', 'shipping_address', 'is_active', 'created_by', 'updated_by', 'deleted_by'];
 
     protected function casts(): array
     {
