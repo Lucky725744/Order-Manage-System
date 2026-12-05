@@ -28,8 +28,6 @@ const confirmation = useConfirmStore()
       <p class="min-w-0 pt-1 text-sm leading-6 text-surface-600 dark:text-surface-300">{{ confirmation.message }}</p>
     </div>
 
-    <Message v-if="confirmation.error" severity="error" :closable="false" class="mt-4">{{ confirmation.error }}</Message>
-
     <template #footer>
       <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button :label="confirmation.cancelLabel" severity="secondary" outlined :disabled="confirmation.loading" @click="confirmation.cancel" />

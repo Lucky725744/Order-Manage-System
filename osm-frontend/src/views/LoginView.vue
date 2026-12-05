@@ -2,21 +2,19 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { showToast } from '@/utils/toast'
 
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const email = ref('')
 const password = ref('')
-const errorMessage = ref('')
-
 async function submit() {
-  errorMessage.value = ''
   try {
     await auth.login({ email: email.value, password: password.value })
     await router.replace(typeof route.query.redirect === 'string' ? route.query.redirect : '/')
   } catch (error) {
-    errorMessage.value = error.message || 'Sign in failed. Please try again.'
+    showToast({ severity: 'error', summary: 'Sign in failed', detail: error.message || 'Please try again.' })
   }
 }
 </script>
@@ -33,7 +31,6 @@ async function submit() {
         <form class="login-form" @submit.prevent="submit">
           <label for="email">Email address</label><input id="email" v-model.trim="email" type="email" autocomplete="username" placeholder="you@company.com" required />
           <div class="password-label"><label for="password">Password</label></div><input id="password" v-model="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
-          <div v-if="errorMessage" class="form-error" role="alert">{{ errorMessage }}</div>
           <button class="primary-button login-submit" type="submit" :disabled="auth.isLoading"><span>{{ auth.isLoading ? 'Signing in…' : 'Sign in to workspace' }}</span><span class="button-arrow">→</span></button>
         </form><div class="login-secure"><span>⌑</span> Secure access to your organization</div>
       </div>

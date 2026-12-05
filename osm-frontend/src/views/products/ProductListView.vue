@@ -3,12 +3,18 @@ import { onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import AppShell from '@/components/layout/AppShell.vue'
 import { useProductStore } from '@/stores/productStore'
+import { useStoreToasts } from '@/composables/useStoreToasts'
 import ProductDetailPane from './Components/ProductDetailPane.vue'
 import ProductFilter from './Components/ProductFilter.vue'
 import ProductForm from './Components/ProductForm.vue'
 import ProductTable from './Components/ProductTable.vue'
 
 const store = useProductStore()
+useStoreToasts(store, [
+  { key: 'error', summary: 'Product request failed' },
+  { key: 'notice', severity: 'success', summary: 'Product updated' },
+  { key: 'detailError', summary: 'Product details could not be loaded' },
+])
 const route = useRoute()
 
 onMounted(() => store.initialize(route.query.edit || null))
@@ -23,8 +29,6 @@ onMounted(() => store.initialize(route.query.edit || null))
         <p class="mt-1 text-sm text-surface-500">Manage product details, pricing and available stock.</p>
       </header>
 
-      <Message v-if="store.notice" severity="success" :closable="false">{{ store.notice }}</Message>
-      <Message v-if="store.error && store.rightPaneMode !== 'form'" severity="error" :closable="false">{{ store.error }}</Message>
       <ProductFilter />
 
       <div class="grid grid-cols-1 items-start gap-5" :class="{ 'lg:grid-cols-2': store.rightPaneMode }">

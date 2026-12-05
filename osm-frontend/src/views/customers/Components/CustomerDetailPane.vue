@@ -23,12 +23,9 @@ const store = useCustomerStore()
       <div class="h-36 rounded-lg bg-surface-100 dark:bg-surface-800"></div>
     </div>
 
-    <Message v-else-if="store.detailError" severity="error" :closable="false" class="m-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <span>{{ store.detailError }}</span>
-        <Button label="Retry" size="small" text @click="store.fetchCustomerDetail(store.selectedCustomer?.id)" />
-      </div>
-    </Message>
+    <div v-else-if="store.detailError" class="flex justify-end p-4">
+      <Button label="Retry" size="small" severity="secondary" outlined @click="store.fetchCustomerDetail(store.selectedCustomer?.id)" />
+    </div>
 
     <template v-else-if="store.customerDetail" >
       <div class="flex flex-col gap-4 border-b border-surface-200 p-5 dark:border-surface-700 sm:flex-row sm:items-center">

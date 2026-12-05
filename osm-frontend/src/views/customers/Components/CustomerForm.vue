@@ -17,7 +17,6 @@ const store = useCustomerStore()
       </div>
     </header>
 
-    <Message v-if="store.error" severity="error" :closable="false" class="mx-4 mt-4 sm:mx-5">{{ store.error }}</Message>
 
     <div class="grid grid-cols-1 gap-5 p-4 sm:grid-cols-2 sm:p-5">
       <FloatLabel variant="on" class="w-full">

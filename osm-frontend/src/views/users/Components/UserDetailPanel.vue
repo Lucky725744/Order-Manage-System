@@ -21,7 +21,6 @@ const store = useUserStore()
       </div>
     </header>
 
-    <Message v-if="error" severity="error" :closable="false" class="m-4">{{ error }}</Message>
     <div v-if="loading" class="p-8 text-center text-sm text-surface-500">Loading user details…</div>
     <template v-else-if="user">
       <div class="flex flex-col gap-4 border-b border-surface-200 p-5 dark:border-surface-700 sm:flex-row sm:items-center">

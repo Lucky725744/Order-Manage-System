@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { showToast } from '@/utils/toast'
 
 const defaults = {
   title: 'Please confirm',
@@ -70,11 +71,13 @@ export const useConfirmStore = defineStore('confirmation', () => {
       const result = await confirmAction?.()
       if (result === false) {
         error.value = 'The action was not completed. You can retry or cancel.'
+        showToast({ severity: 'error', summary: 'Action not completed', detail: error.value })
         return
       }
       reset(true)
     } catch (actionError) {
       error.value = actionError?.message || 'The action could not be completed. Please try again.'
+      showToast({ severity: 'error', summary: 'Action failed', detail: error.value })
     } finally {
       if (isOpen.value) loading.value = false
     }

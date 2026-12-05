@@ -1,7 +1,9 @@
 <script setup>
 import { useProductStore } from '@/stores/productStore'
+import { useStoreToasts } from '@/composables/useStoreToasts'
 
 const store = useProductStore()
+useStoreToasts(store, [{ key: 'listError', summary: 'Products could not be loaded' }])
 </script>
 
 <template>
@@ -32,12 +34,9 @@ const store = useProductStore()
       </div>
     </div>
 
-    <Message v-else-if="store.listError" severity="error" :closable="false" class="m-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <span>{{ store.listError }}</span>
-        <Button label="Retry" size="small" text @click="store.fetchProducts" />
-      </div>
-    </Message>
+    <div v-else-if="store.listError" class="flex min-h-48 items-center justify-center">
+      <Button label="Retry" size="small" severity="secondary" outlined @click="store.fetchProducts" />
+    </div>
 
     <div v-else class="min-w-0 overflow-x-auto">
       <DataTable
@@ -102,7 +101,6 @@ const store = useProductStore()
         <Column header="Status" style="min-width: 8rem">
           <template #body="{ data: product }">
             <div class="flex items-center gap-2" @click.stop>
-              <Tag :value="product.is_active ? 'Active' : 'Inactive'" :severity="product.is_active ? 'success' : 'secondary'" />
               <ToggleSwitch
                 v-if="store.canManageProducts"
                 :model-value="product.is_active"

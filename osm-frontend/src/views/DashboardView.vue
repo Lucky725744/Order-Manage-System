@@ -4,6 +4,7 @@ import AppShell from '@/components/layout/AppShell.vue'
 import MetricCard from '@/components/dashboard/MetricCard.vue'
 import { dashboardApi } from '@/api/dashboard'
 import { useAuthStore } from '@/stores/auth'
+import { showToast } from '@/utils/toast'
 
 const auth = useAuthStore()
 const overview = ref(null)
@@ -28,6 +29,7 @@ async function loadOverview() {
     overview.value = await dashboardApi.overview(auth.token)
   } catch (error) {
     errorMessage.value = error.message || 'We could not load the dashboard.'
+    showToast({ severity: 'error', summary: 'Dashboard could not be loaded', detail: errorMessage.value })
   } finally {
     loading.value = false
   }
@@ -39,7 +41,7 @@ onMounted(loadOverview)
 <template>
   <AppShell>
     <div class="dashboard-heading"><div><div class="eyebrow"><span></span> {{ today.toUpperCase() }}</div><h1>Good {{ new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 18 ? 'afternoon' : 'evening' }}, {{ auth.user?.name?.split(' ')[0] || 'there' }} <span class="wave">✦</span></h1><p>Here’s what’s happening across your workspace.</p></div><button class="refresh-button" type="button" :disabled="loading" @click="loadOverview"><span :class="{ spinning: loading }">↻</span> Refresh</button></div>
-    <div v-if="errorMessage" class="dashboard-error" role="alert"><span>{{ errorMessage }}</span><button type="button" @click="loadOverview">Try again</button></div>
+    <div v-if="errorMessage" class="flex justify-end"><button type="button" class="refresh-button" @click="loadOverview">Try again</button></div>
     <section class="metrics-grid" aria-label="Workspace summary">
       <MetricCard label="Total orders" :value="loading ? '—' : totalOrders.toLocaleString()" hint="Orders in your workspace" icon="↗" tone="violet" />
       <MetricCard label="Customers" :value="loading ? '—' : (overview?.customers ?? '—').toLocaleString()" hint="Customer records" icon="◎" tone="blue" />

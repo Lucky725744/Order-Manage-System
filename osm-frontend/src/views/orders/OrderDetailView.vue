@@ -36,14 +36,11 @@ async function deleteAndReturn() {
         <div class="h-48 rounded-xl bg-surface-100 dark:bg-surface-800"></div>
       </div>
 
-      <Message v-else-if="store.error && !store.currentOrder" severity="error" :closable="false">
-        <div class="flex flex-wrap items-center justify-between gap-3"><span>{{ store.error }}</span><Button label="Retry" size="small" text @click="store.loadOrderDetail(route.params.id)" /></div>
-      </Message>
+      <div v-else-if="store.error && !store.currentOrder" class="flex justify-end">
+        <Button label="Retry" size="small" severity="secondary" outlined @click="store.loadOrderDetail(route.params.id)" />
+      </div>
 
       <template v-else-if="store.currentOrder">
-        <Message v-if="store.notice" severity="success" :closable="false">{{ store.notice }}</Message>
-        <Message v-if="store.error" severity="error" :closable="false">{{ store.error }}</Message>
-
         <section class="rounded-xl border border-surface-200 bg-surface-0 shadow-sm dark:border-surface-700 dark:bg-surface-900">
           <div class="flex flex-col gap-5 border-b border-surface-200 p-5 dark:border-surface-700 lg:flex-row lg:items-start">
             <div class="min-w-0 flex-1">

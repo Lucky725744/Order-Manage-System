@@ -3,9 +3,11 @@ import { onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import AppShell from '@/components/layout/AppShell.vue'
 import { useProductStore } from '@/stores/productStore'
+import { useStoreToasts } from '@/composables/useStoreToasts'
 
 const route = useRoute()
 const store = useProductStore()
+useStoreToasts(store, [{ key: 'detailError', summary: 'Product details could not be loaded' }])
 
 onMounted(() => store.fetchProductDetail(route.params.id))
 </script>
@@ -34,12 +36,7 @@ onMounted(() => store.fetchProductDetail(route.params.id))
         <div class="h-32 rounded bg-surface-100 dark:bg-surface-800"></div>
       </section>
 
-      <Message v-else-if="store.detailError" severity="error" :closable="false">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <span>{{ store.detailError }}</span>
-          <Button label="Retry" size="small" text @click="store.fetchProductDetail(route.params.id)" />
-        </div>
-      </Message>
+      <div v-else-if="store.detailError" class="flex justify-end"><Button label="Retry" size="small" severity="secondary" outlined @click="store.fetchProductDetail(route.params.id)" /></div>
 
       <section v-else-if="store.productDetail" class="min-w-0 overflow-hidden rounded-xl border border-surface-200 bg-surface-0 shadow-sm dark:border-surface-700 dark:bg-surface-900">
         <header class="flex flex-col gap-4 border-b border-surface-200 p-5 dark:border-surface-700 sm:flex-row sm:items-start">

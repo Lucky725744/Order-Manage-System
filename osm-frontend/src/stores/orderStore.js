@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { orderApi } from '@/features/orders/api/orderApi'
 import { useAuthStore } from '@/stores/auth'
 import { useConfirmStore } from '@/stores/confirmStore'
+import { showToast } from '@/utils/toast'
 
 const DEFAULT_PER_PAGE = 15
 const PRIORITIES = ['low', 'normal', 'high', 'urgent']
@@ -18,7 +19,6 @@ const TRANSITIONS = {
 
 function emptyForm() {
   return {
-    order_number: '',
     customer_id: null,
     items: [{ product_id: null, quantity: 1 }],
     discount_amount: '0.00',
@@ -160,6 +160,7 @@ export const useOrderStore = defineStore('orders', () => {
       }
     } catch (requestError) {
       listError.value = requestError.message || 'Unable to load orders.'
+      showToast({ severity: 'error', summary: 'Orders could not be loaded', detail: listError.value })
     } finally {
       loading.value = false
     }
@@ -201,6 +202,7 @@ export const useOrderStore = defineStore('orders', () => {
       retainCurrentAssignee()
     } catch (requestError) {
       referencesError.value = requestError.message || 'Unable to load order form options.'
+      showToast({ severity: 'error', summary: 'Order options could not be loaded', detail: referencesError.value })
     } finally {
       referencesLoading.value = false
     }
@@ -218,6 +220,7 @@ export const useOrderStore = defineStore('orders', () => {
       return currentOrder.value
     } catch (requestError) {
       error.value = requestError.message || 'Unable to load this order.'
+      showToast({ severity: 'error', summary: 'Order could not be loaded', detail: error.value })
       currentOrder.value = null
       return null
     } finally {
@@ -232,6 +235,7 @@ export const useOrderStore = defineStore('orders', () => {
       notes.value = response.data?.data || []
     } catch (requestError) {
       error.value = requestError.message || 'Unable to load order notes.'
+      showToast({ severity: 'error', summary: 'Notes could not be loaded', detail: error.value })
     }
   }
 
@@ -256,7 +260,6 @@ export const useOrderStore = defineStore('orders', () => {
     await fetchFormOptions()
     if (mode === 'edit' && currentOrder.value) {
       formData.value = {
-        order_number: currentOrder.value.order_number,
         customer_id: currentOrder.value.customer_id,
         items: (currentOrder.value.items || []).map((item) => ({
           product_id: item.product_id,
@@ -333,8 +336,7 @@ export const useOrderStore = defineStore('orders', () => {
   function validateStep(step = wizardStep.value) {
     formError.value = ''
     if (step === 0) {
-      if (!formData.value.order_number.trim() && formMode.value === 'create') formError.value = 'Enter an order number.'
-      else if (!formData.value.customer_id) formError.value = 'Select a customer.'
+      if (!formData.value.customer_id) formError.value = 'Select a customer.'
     } else if (step === 1 && formMode.value === 'edit' && !itemsChanged.value) {
       return true
     } else if (step === 1) {
@@ -350,6 +352,7 @@ export const useOrderStore = defineStore('orders', () => {
     } else if (step === 3 && !formData.value.order_date) {
       formError.value = 'Choose an order date.'
     }
+    if (formError.value) showToast({ severity: 'error', summary: 'Check the order details', detail: formError.value })
     return !formError.value
   }
 
@@ -388,7 +391,6 @@ export const useOrderStore = defineStore('orders', () => {
       const firstProduct = products.value.find((product) => product.id === Number(formData.value.items[0]?.product_id))
       const payload = {
         ...getOrderPayload(),
-        order_number: formData.value.order_number.trim(),
         currency: firstProduct?.currency || 'USD',
         items: formData.value.items.map((item) => ({
           product_id: Number(item.product_id),
@@ -398,6 +400,7 @@ export const useOrderStore = defineStore('orders', () => {
       const response = await orderApi.create(auth.token, payload)
       currentOrder.value = response.data
       notice.value = response.message
+      showToast({ severity: 'success', summary: 'Order created', detail: response.message })
       let noteSaveError = ''
       if (canAddNotes.value && formData.value.notes.trim()) {
         try {
@@ -407,10 +410,14 @@ export const useOrderStore = defineStore('orders', () => {
         }
       }
       await fetchOrderById(response.data.id)
-      if (noteSaveError) error.value = `Order created, but the note could not be saved. ${noteSaveError}`
+      if (noteSaveError) {
+        error.value = `Order created, but the note could not be saved. ${noteSaveError}`
+        showToast({ severity: 'warn', summary: 'Order created; note not saved', detail: error.value })
+      }
       return currentOrder.value || response.data
     } catch (requestError) {
       formError.value = requestError.message || 'Unable to create this order.'
+      showToast({ severity: 'error', summary: 'Order could not be created', detail: formError.value })
       return null
     } finally {
       saving.value = false
@@ -425,9 +432,11 @@ export const useOrderStore = defineStore('orders', () => {
       const response = await orderApi.update(auth.token, currentOrder.value.id, getOrderPayload())
       await fetchOrderById(currentOrder.value.id)
       notice.value = response.message
+      showToast({ severity: 'success', summary: 'Order updated', detail: response.message })
       return currentOrder.value
     } catch (requestError) {
       formError.value = requestError.message || 'Unable to update this order.'
+      showToast({ severity: 'error', summary: 'Order could not be updated', detail: formError.value })
       return null
     } finally {
       saving.value = false
@@ -449,9 +458,11 @@ export const useOrderStore = defineStore('orders', () => {
       statusDraft.value = ''
       statusRemarks.value = ''
       notice.value = response.message
+      showToast({ severity: 'success', summary: 'Order status updated', detail: response.message })
       return currentOrder.value
     } catch (requestError) {
       error.value = requestError.message || 'Unable to change order status.'
+      showToast({ severity: 'error', summary: 'Status could not be changed', detail: error.value })
       return null
     } finally {
       workflowSaving.value = false
@@ -467,9 +478,11 @@ export const useOrderStore = defineStore('orders', () => {
       await fetchOrderById(currentOrder.value.id)
       await fetchOrders(pagination.value.currentPage)
       notice.value = response.message
+      showToast({ severity: 'success', summary: 'Order assignment updated', detail: response.message })
       return currentOrder.value
     } catch (requestError) {
       error.value = requestError.message || 'Unable to assign this order.'
+      showToast({ severity: 'error', summary: 'Order could not be assigned', detail: error.value })
       return null
     } finally {
       workflowSaving.value = false
@@ -500,9 +513,11 @@ export const useOrderStore = defineStore('orders', () => {
       notes.value = [response.data, ...notes.value]
       newNote.value = ''
       notice.value = response.message
+      showToast({ severity: 'success', summary: 'Note added', detail: response.message })
       return response.data
     } catch (requestError) {
       error.value = requestError.message || 'Unable to add this note.'
+      showToast({ severity: 'error', summary: 'Note could not be added', detail: error.value })
       return null
     } finally {
       workflowSaving.value = false
@@ -526,6 +541,7 @@ export const useOrderStore = defineStore('orders', () => {
         if (currentOrder.value?.id === orderId) currentOrder.value = null
         await fetchOrders(pagination.value.currentPage)
         notice.value = response.message
+        showToast({ severity: 'success', summary: 'Order deleted', detail: response.message })
       },
     })
   }

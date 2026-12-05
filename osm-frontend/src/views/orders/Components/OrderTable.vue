@@ -22,12 +22,9 @@ const store = useOrderStore()
       </div>
     </div>
 
-    <Message v-else-if="store.listError" severity="error" :closable="false" class="m-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <span>{{ store.listError }}</span>
-        <Button label="Retry" size="small" text @click="store.fetchOrders()" />
-      </div>
-    </Message>
+    <div v-else-if="store.listError" class="flex min-h-48 items-center justify-center">
+      <Button label="Retry" size="small" severity="secondary" outlined @click="store.fetchOrders()" />
+    </div>
 
     <div v-else class="min-w-0 overflow-x-auto">
       <DataTable

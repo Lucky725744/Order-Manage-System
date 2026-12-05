@@ -43,25 +43,16 @@ async function submitOrder() {
       <div class="h-32 rounded-lg bg-surface-100 dark:bg-surface-800"></div>
     </div>
 
-    <div v-else-if="store.referencesError && !store.customers.length" class="p-5">
-      <Message severity="error" :closable="false">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <span>{{ store.referencesError }}</span>
-          <Button label="Retry" size="small" text @click="store.fetchFormOptions" />
-        </div>
-      </Message>
+    <div v-else-if="store.referencesError && !store.customers.length" class="flex justify-end p-5">
+      <Button label="Retry" size="small" severity="secondary" outlined @click="store.fetchFormOptions" />
     </div>
 
     <form v-else class="space-y-5 p-4 sm:p-6" @submit.prevent="submitOrder">
-      <Message v-if="store.referencesError" severity="error" :closable="false"><div class="flex flex-wrap items-center justify-between gap-3"><span>{{ store.referencesError }}</span><Button label="Retry" size="small" text @click="store.fetchFormOptions" /></div></Message>
-      <Message v-if="store.formError" severity="error" :closable="false">{{ store.formError }}</Message>
-      <Message v-if="store.error" severity="warn" :closable="false">{{ store.error }}</Message>
+      <div v-if="store.referencesError" class="flex justify-end">
+        <Button label="Retry loading options" size="small" severity="secondary" outlined @click="store.fetchFormOptions" />
+      </div>
 
       <section v-if="store.wizardStep === 0" class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <FloatLabel variant="on" class="w-full">
-          <InputText id="order-number" v-model.trim="store.formData.order_number" class="w-full" maxlength="255" :disabled="store.formMode === 'edit'" required />
-          <label for="order-number">Order number</label>
-        </FloatLabel>
         <FloatLabel variant="on" class="w-full">
           <Dropdown id="order-customer" v-model="store.formData.customer_id" :options="store.customers" option-label="name" option-value="id" filter class="w-full" />
           <label for="order-customer">Customer</label>
@@ -147,7 +138,7 @@ async function submitOrder() {
           </table>
         </div>
         <dl class="grid grid-cols-1 gap-4 rounded-lg bg-surface-50 p-4 text-sm dark:bg-surface-800 sm:grid-cols-2">
-          <div><dt class="text-xs text-surface-500">Order number</dt><dd class="mt-1 font-medium">{{ store.formData.order_number || store.currentOrder?.order_number }}</dd></div>
+          <div><dt class="text-xs text-surface-500">Order number</dt><dd class="mt-1 font-medium">{{ store.currentOrder?.order_number || 'Assigned after creation' }}</dd></div>
           <div><dt class="text-xs text-surface-500">Customer</dt><dd class="mt-1 font-medium">{{ store.customerNameById(store.formData.customer_id) }}</dd></div>
           <div><dt class="text-xs text-surface-500">Priority</dt><dd class="mt-1 font-medium capitalize">{{ store.formData.priority }}</dd></div>
           <div><dt class="text-xs text-surface-500">Order date</dt><dd class="mt-1 font-medium">{{ store.formData.order_date }}</dd></div>

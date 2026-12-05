@@ -22,8 +22,6 @@ onMounted(store.loadListPage)
         <RouterLink v-if="store.canCreate" :to="{ name: 'order-create' }" class="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500">Create order</RouterLink>
       </header>
 
-      <Message v-if="store.notice" severity="success" :closable="false">{{ store.notice }}</Message>
-      <Message v-if="store.error" severity="error" :closable="false">{{ store.error }}</Message>
       <OrderFilter />
       <OrderTable />
     </main>
