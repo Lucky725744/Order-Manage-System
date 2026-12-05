@@ -17,6 +17,11 @@ class OrderService
         'ready' => ['completed', 'cancelled'], 'completed' => [], 'cancelled' => [],
     ];
 
+    public static function statuses(): array
+    {
+        return array_keys(self::TRANSITIONS);
+    }
+
     public function __construct(
         private readonly InventoryService $inventoryService,
         private readonly AuditLogService $auditLogService,
@@ -72,7 +77,7 @@ class OrderService
 
             $customer = Customer::findOrFail($data['customer_id']);
             $order = Order::create([
-                'order_number' => $data['order_number'],
+                'order_number' => $this->generateOrderNumber(),
                 'customer_id' => $customer->id,
                 'assigned_to' => $data['assigned_to'] ?? null,
                 'order_date' => $data['order_date'],
@@ -159,25 +164,75 @@ class OrderService
                 throw ValidationException::withMessages(['order' => 'Only draft or pending orders can be edited.']);
             }
 
-            $before = $order->only(['customer_id', 'assigned_to', 'order_date', 'priority', 'discount_amount', 'total_amount']);
+            $before = $order->only(['customer_id', 'assigned_to', 'order_date', 'priority', 'currency', 'subtotal', 'discount_amount', 'tax_amount', 'total_amount']);
+            $before['items'] = $order->items()->get(['product_id', 'product_name', 'sku', 'quantity', 'unit_price', 'line_total'])->toArray();
             if (isset($data['customer_id'])) {
                 $customer = Customer::findOrFail($data['customer_id']);
                 $data['customer_snapshot'] = $customer->only(['name', 'email', 'phone', 'billing_address', 'shipping_address']);
             }
 
-            if (isset($data['discount_amount'])) {
-                $subtotalCents = (int) round((float) $order->subtotal * 100);
-                $discountCents = (int) round((float) $data['discount_amount'] * 100);
-                $taxCents = (int) round((float) $order->tax_amount * 100);
-                if ($discountCents > $subtotalCents) {
-                    throw ValidationException::withMessages(['discount_amount' => 'Discount cannot exceed the subtotal.']);
+            $subtotalCents = (int) round((float) $order->subtotal * 100);
+            if (isset($data['items'])) {
+                $products = Product::query()
+                    ->whereIn('id', collect($data['items'])->pluck('product_id'))
+                    ->where('is_active', true)
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
+
+                if ($products->count() !== count($data['items'])) {
+                    throw ValidationException::withMessages(['items' => 'One or more products are unavailable.']);
                 }
-                $data['total_amount'] = number_format(($subtotalCents - $discountCents + $taxCents) / 100, 2, '.', '');
+
+                $currencies = $products->map(fn (Product $product) => strtoupper($product->currency))->unique()->values();
+                if ($currencies->count() !== 1) {
+                    throw ValidationException::withMessages(['currency' => 'All products in an order must use the same currency.']);
+                }
+
+                $lines = [];
+                $subtotalCents = 0;
+                foreach ($data['items'] as $item) {
+                    $product = $products->get($item['product_id']);
+                    $quantityMilli = (int) round((float) $item['quantity'] * 1000);
+                    $unitPriceCents = (int) round((float) $product->unit_price * 100);
+                    $lineCents = intdiv(($unitPriceCents * $quantityMilli) + 500, 1000);
+                    $subtotalCents += $lineCents;
+                    $lines[] = [
+                        'product_id' => $product->id,
+                        'product_name' => $product->name,
+                        'sku' => $product->sku,
+                        'quantity' => number_format($quantityMilli / 1000, 3, '.', ''),
+                        'unit_price' => $product->unit_price,
+                        'discount_amount' => '0.00',
+                        'tax_rate' => 0,
+                        'tax_amount' => '0.00',
+                        'line_total' => number_format($lineCents / 100, 2, '.', ''),
+                        'created_by' => auth()->id(),
+                        'updated_by' => auth()->id(),
+                    ];
+                }
+
+                $order->items()->delete();
+                $order->items()->createMany($lines);
+                $data['currency'] = $currencies[0];
+                $data['subtotal'] = number_format($subtotalCents / 100, 2, '.', '');
+                unset($data['items']);
             }
+
+            $discountCents = (int) round((float) ($data['discount_amount'] ?? $order->discount_amount) * 100);
+            $taxCents = (int) round((float) $order->tax_amount * 100);
+            if ($discountCents > $subtotalCents) {
+                throw ValidationException::withMessages(['discount_amount' => 'Discount cannot exceed the subtotal.']);
+            }
+            $data['discount_amount'] = number_format($discountCents / 100, 2, '.', '');
+            $data['tax_amount'] = number_format($taxCents / 100, 2, '.', '');
+            $data['total_amount'] = number_format(($subtotalCents - $discountCents + $taxCents) / 100, 2, '.', '');
 
             $data['updated_by'] = auth()->id();
             $order->update($data);
-            $this->auditLogService->record($order, 'order.updated', $before, $order->fresh()->only(array_keys($before)));
+            $after = $order->fresh()->only(array_keys($before));
+            $after['items'] = $order->items()->get(['product_id', 'product_name', 'sku', 'quantity', 'unit_price', 'line_total'])->toArray();
+            $this->auditLogService->record($order, 'order.updated', $before, $after);
 
             return $order->fresh();
         });
@@ -211,5 +266,27 @@ class OrderService
 
             return $order->fresh();
         });
+    }
+
+    private function generateOrderNumber(): string
+    {
+        $timezone = config('app.timezone', 'Asia/Kolkata');
+        $datePart = now($timezone)->format('Ymd');
+        $prefix = "ORD-{$datePart}-";
+
+        $lastOrderNumber = Order::query()
+            ->withTrashed()
+            ->where('order_number', 'like', $prefix . '%')
+            ->lockForUpdate()
+            ->orderByDesc('id')
+            ->value('order_number');
+
+        $nextSequence = 1;
+        if ($lastOrderNumber) {
+            $lastSuffix = (int) substr($lastOrderNumber, strlen($prefix));
+            $nextSequence = $lastSuffix + 1;
+        }
+
+        return $prefix . str_pad((string) $nextSequence, 6, '0', STR_PAD_LEFT);
     }
 }

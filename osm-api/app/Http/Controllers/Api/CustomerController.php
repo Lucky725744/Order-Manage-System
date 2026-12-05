@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Services\AuditLogService;
 use App\Support\ApiResponse;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -16,29 +17,43 @@ class CustomerController extends Controller
 
     public function index(Request $request)
     {
+        $this->validateRequest($request, [
+            'search' => ['sometimes', 'string', 'max:255'],
+            'is_active' => ['sometimes', 'boolean'],
+            'sort_by' => ['sometimes', Rule::in(['customer_number', 'name', 'created_at'])],
+            'sort_dir' => ['sometimes', Rule::in(['asc', 'desc'])],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
         $customers = Customer::query()
             ->when($request->filled('search'), fn ($query) => $query->where(function ($query) use ($request) {
                 $term = '%'.$request->string('search')->trim().'%';
-                $query->where('name', 'like', $term)->orWhere('email', 'like', $term)->orWhere('customer_number', 'like', $term);
+                $query->where('name', 'like', $term)
+                    ->orWhere('email', 'like', $term)
+                    ->orWhere('mobile', 'like', $term)
+                    ->orWhere('customer_number', 'like', $term);
             }))
             ->when($request->has('is_active'), fn ($query) => $query->where('is_active', $request->boolean('is_active')))
-            ->latest('id')->paginate(max(1, min($request->integer('per_page', 15), 100)));
+            ->orderBy($request->input('sort_by', 'created_at'), $request->input('sort_dir', 'desc'))
+            ->paginate($request->integer('per_page', 15));
 
         return ApiResponse::success($customers, 'Customers retrieved successfully');
     }
 
     public function store(Request $request)
     {
-        $data = $request->validate([
+        $data = $this->validateRequest($request, [
             'customer_number' => ['required', 'string', 'max:255', 'unique:customers,customer_number'],
             'name' => ['required', 'string', 'max:255'], 'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:20'], 'company_name' => ['nullable', 'string', 'max:255'],
             'billing_address' => ['nullable', 'array'], 'shipping_address' => ['nullable', 'array'], 'is_active' => ['sometimes', 'boolean'],
         ]);
+        $data['mobile'] = $data['phone'] ?? null;
+        unset($data['phone']);
         $data['created_by'] = $data['updated_by'] = auth()->id();
         $customer = DB::transaction(function () use ($data) {
             $customer = Customer::create($data);
-            $this->auditLogService->record($customer, 'customer.created', null, $customer->only(['customer_number', 'name', 'email', 'phone', 'company_name']));
+            $this->auditLogService->record($customer, 'customer.created', null, $customer->only(['customer_number', 'name', 'email', 'mobile', 'company_name']));
 
             return $customer;
         });
@@ -48,21 +63,37 @@ class CustomerController extends Controller
 
     public function show(Customer $customer)
     {
-        $customer->loadCount('orders')->load(['orders' => fn ($query) => $query->latest()->limit(10)]);
+        $customer->loadCount([
+            'orders',
+            'orders as pending_orders_count' => fn (Builder $query) => $query->where('status', 'pending'),
+            'orders as completed_orders_count' => fn (Builder $query) => $query->where('status', 'completed'),
+            'orders as cancelled_orders_count' => fn (Builder $query) => $query->where('status', 'cancelled'),
+        ])->loadSum('orders', 'total_amount')->load(['orders' => fn ($query) => $query->latest()->limit(10)]);
+        $customer->setAttribute('total_order_value', $customer->orders_sum_total_amount ?? '0.00');
+        $customer->setAttribute('order_value_by_currency', $customer->orders()
+            ->select('currency')
+            ->selectRaw('SUM(total_amount) as total')
+            ->groupBy('currency')
+            ->get());
+
         return ApiResponse::success($customer, 'Customer retrieved successfully');
     }
 
     public function update(Request $request, Customer $customer)
     {
-        $data = $request->validate([
+        $data = $this->validateRequest($request, [
             'customer_number' => ['sometimes', 'required', 'string', 'max:255', Rule::unique('customers', 'customer_number')->ignore($customer->id)],
             'name' => ['sometimes', 'required', 'string', 'max:255'], 'email' => ['sometimes', 'nullable', 'email', 'max:255'],
             'phone' => ['sometimes', 'nullable', 'string', 'max:20'], 'company_name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'billing_address' => ['sometimes', 'nullable', 'array'], 'shipping_address' => ['sometimes', 'nullable', 'array'], 'is_active' => ['sometimes', 'boolean'],
         ]);
+        if (array_key_exists('phone', $data)) {
+            $data['mobile'] = $data['phone'];
+            unset($data['phone']);
+        }
         $data['updated_by'] = auth()->id();
         $customer = DB::transaction(function () use ($customer, $data) {
-            $before = $customer->only(['customer_number', 'name', 'email', 'phone', 'company_name', 'is_active']);
+            $before = $customer->only(['customer_number', 'name', 'email', 'mobile', 'company_name', 'is_active']);
             $customer->update($data);
             $this->auditLogService->record($customer, 'customer.updated', $before, $customer->only(array_keys($before)));
 

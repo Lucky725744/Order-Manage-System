@@ -10,6 +10,8 @@ use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Str;
 
 class ProductController extends Controller
 {
@@ -20,27 +22,44 @@ class ProductController extends Controller
 
     public function index(Request $request)
     {
+        $request->validate([
+            'search' => ['sometimes', 'string', 'max:255'],
+            'is_active' => ['sometimes', 'boolean'],
+            'stock_status' => ['sometimes', Rule::in(['low_stock', 'in_stock'])],
+            'sort_by' => ['sometimes', Rule::in(['sku', 'name', 'unit_price', 'stock_quantity'])],
+            'sort_dir' => ['sometimes', Rule::in(['asc', 'desc'])],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
         $products = Product::query()
             ->when($request->filled('search'), fn ($query) => $query->where(function ($query) use ($request) {
                 $term = '%'.$request->string('search')->trim().'%';
                 $query->where('name', 'like', $term)->orWhere('sku', 'like', $term);
             }))
             ->when($request->has('is_active'), fn ($query) => $query->where('is_active', $request->boolean('is_active')))
-            ->orderBy('name')->paginate(max(1, min($request->integer('per_page', 15), 100)));
+            ->when($request->input('stock_status') === 'low_stock', fn ($query) => $query->where('stock_quantity', '<=', Product::LOW_STOCK_THRESHOLD))
+            ->when($request->input('stock_status') === 'in_stock', fn ($query) => $query->where('stock_quantity', '>', Product::LOW_STOCK_THRESHOLD))
+            ->orderBy($request->input('sort_by', 'name'), $request->input('sort_dir', 'asc'))
+            ->paginate($request->integer('per_page', 15));
 
         return ApiResponse::success($products, 'Products retrieved successfully');
     }
 
     public function store(Request $request)
     {
+        
         $data = $request->validate([
-            'sku' => ['required', 'string', 'max:255', 'unique:products,sku'], 'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'], 'unit_price' => ['required', 'numeric', 'min:0'],
-            'currency' => ['sometimes', 'string', 'size:3'], 'stock_quantity' => ['sometimes', 'numeric', 'decimal:0,3', 'min:0'], 'is_active' => ['sometimes', 'boolean'],
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'unit_price' => ['required', 'numeric', 'min:0'],
+            'currency' => ['sometimes', 'string', 'size:3'],
+            'stock_quantity' => ['sometimes', 'numeric', 'decimal:0,3', 'min:0'],
+            'is_active' => ['sometimes', 'boolean'],
         ]);
         $data['created_by'] = $data['updated_by'] = auth()->id();
         $initialStock = (int) round((float) ($data['stock_quantity'] ?? 0) * 1000);
         $product = DB::transaction(function () use ($data, $initialStock) {
+            $data['sku'] = $this->generateSku($data['name'] ?? null);
             $product = Product::create($data);
             $this->inventoryService->recordInitialStock($product, $initialStock);
             $this->auditLogService->record($product, 'product.created', null, $product->only(['sku', 'name', 'unit_price', 'currency', 'stock_quantity', 'is_active']));
@@ -88,5 +107,41 @@ class ProductController extends Controller
         });
 
         return ApiResponse::success(null, 'Product deactivated successfully');
+    }
+
+    private function generateSku(?string $name = null): string
+    {
+        $prefix = $this->buildSkuPrefix($name);
+        $basePrefix = "SKU-{$prefix}-";
+
+        $skus = Product::query()
+            ->withTrashed()
+            ->where('sku', 'like', $basePrefix . '%')
+            ->lockForUpdate()
+            ->pluck('sku');
+
+        $maxSequence = $skus
+            ->map(function (string $sku) use ($basePrefix): int {
+                $suffix = Str::afterLast($sku, '-');
+
+                return Str::startsWith($sku, $basePrefix) && ctype_digit($suffix)
+                    ? (int) $suffix
+                    : 0;
+            })
+            ->max() ?? 0;
+
+        return sprintf('%s%06d', $basePrefix, $maxSequence + 1);
+    }
+
+    private function buildSkuPrefix(?string $name): string
+    {
+        if (! filled($name)) {
+            return 'PRD';
+        }
+
+        $clean = preg_replace('/[^A-Za-z0-9]/', '', Str::ascii($name)) ?? '';
+        $code = Str::upper(Str::substr($clean, 0, 3));
+
+        return str_pad($code, 3, 'X');
     }
 }

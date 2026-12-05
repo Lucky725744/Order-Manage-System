@@ -12,7 +12,7 @@ class AuthController extends Controller
 {
     public function login(Request $request)
     {
-        $data = $request->validate([
+        $data = $this->validateRequest($request, [
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
             'device_name' => ['sometimes', 'string', 'max:100'],
@@ -51,7 +51,20 @@ class AuthController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'is_active' => (bool) $user->is_active,
-            'roles' => $user->roles()->get(['roles.id', 'roles.name', 'roles.slug']),
+            'roles' => $user->roles()
+                ->with('permissions:id,name,slug,description')
+                ->get(['roles.id', 'roles.name', 'roles.slug'])
+                ->map(fn ($role) => [
+                    'id' => $role->id,
+                    'name' => $role->name,
+                    'slug' => $role->slug,
+                    'permissions' => $role->permissions->map(fn ($permission) => [
+                        'id' => $permission->id,
+                        'name' => $permission->name,
+                        'slug' => $permission->slug,
+                        'description' => $permission->description,
+                    ])->values(),
+                ])->values(),
         ];
     }
 }
