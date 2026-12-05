@@ -22,7 +22,7 @@ class OrderNoteController extends Controller
     public function store(Request $request, Order $order)
     {
         $this->ensureStaffAssignment($order);
-        $data = $request->validate(['body' => ['required', 'string', 'max:10000']]);
+        $data = $this->validateRequest($request, ['body' => ['required', 'string', 'max:10000']]);
         $note = DB::transaction(function () use ($order, $data) {
             $note = $order->notesHistory()->create([
                 'user_id' => auth()->id(),
