@@ -35,6 +35,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('products/{product}', [ProductController::class, 'destroy'])->middleware('can:can-manage-products');
 
     Route::get('orders', [OrderController::class, 'index'])->middleware('can:can-view-orders');
+    Route::get('orders/assignees', [OrderController::class, 'assignees'])->middleware('can:can-view-orders');
     Route::post('orders', [OrderController::class, 'store'])->middleware('can:can-create-orders');
     Route::get('orders/{order}', [OrderController::class, 'show'])->middleware('can:can-view-orders');
     Route::put('orders/{order}', [OrderController::class, 'update'])->middleware('can:can-update-orders');

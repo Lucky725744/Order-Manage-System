@@ -11,6 +11,10 @@ const router = createRouter({
     { path: '/customers/:id', name: 'customer-detail', component: () => import('@/views/customers/CustomerDetailView.vue'), meta: { requiresAuth: true, permission: 'can-view-orders' } },
     { path: '/products', name: 'products', component: () => import('@/views/products/ProductListView.vue'), meta: { requiresAuth: true, permission: 'can-view-orders' } },
     { path: '/products/:id', name: 'product-detail', component: () => import('@/views/products/ProductDetailView.vue'), meta: { requiresAuth: true, permission: 'can-view-orders' } },
+    { path: '/orders', name: 'orders', component: () => import('@/views/orders/OrderListView.vue'), meta: { requiresAuth: true, permission: 'can-view-orders' } },
+    { path: '/orders/create', name: 'order-create', component: () => import('@/views/orders/OrderFormView.vue'), meta: { requiresAuth: true, permission: 'can-create-orders' } },
+    { path: '/orders/:id/edit', name: 'order-edit', component: () => import('@/views/orders/OrderFormView.vue'), meta: { requiresAuth: true, permission: 'can-update-orders' } },
+    { path: '/orders/:id', name: 'order-detail', component: () => import('@/views/orders/OrderDetailView.vue'), meta: { requiresAuth: true, permission: 'can-view-orders' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
