@@ -6,6 +6,8 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Models\Product;
+use App\Models\User;
+use App\Notifications\OrderActivityNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -33,12 +35,13 @@ class OrderService
             $products = Product::query()
                 ->whereIn('id', collect($data['items'])->pluck('product_id'))
                 ->where('is_active', true)
+                ->orderBy('id')
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
 
             if ($products->count() !== count($data['items'])) {
-                throw ValidationException::withMessages(['items' => 'One or more products are unavailable.']);
+                throw ValidationException::withMessages(['items' => 'One or more selected products are inactive or unavailable.']);
             }
 
             $currencies = $products->map(fn (Product $product) => strtoupper($product->currency))->unique()->values();
@@ -93,6 +96,7 @@ class OrderService
                 'updated_by' => auth()->id(),
             ]);
             $order->items()->createMany($lines);
+            $this->inventoryService->reserveForOrder($order);
 
             OrderStatusHistory::create([
                 'order_id' => $order->id,
@@ -109,6 +113,10 @@ class OrderService
                 'status' => $order->status,
                 'total_amount' => $order->total_amount,
             ]);
+
+            if ($order->assigned_to) {
+                $this->notifyOrderUsers($order, 'order.assigned', 'Order assigned to you', "{$order->order_number} has been assigned to you.", [$order->assigned_to]);
+            }
 
             return $order;
         });
@@ -127,10 +135,10 @@ class OrderService
                 abort(403, 'Staff may only move assigned orders into processing or ready.');
             }
 
-            if ($newStatus === 'confirmed') {
-                $this->inventoryService->reserveForOrder($order->load('items'));
-            } elseif ($newStatus === 'cancelled' && in_array($order->status, ['confirmed', 'processing', 'ready'], true)) {
+            if ($newStatus === 'cancelled' && in_array($order->status, ['draft', 'pending', 'confirmed', 'processing', 'ready'], true)) {
                 $this->inventoryService->releaseForOrder($order->load('items'));
+            } elseif (in_array($newStatus, ['pending', 'confirmed', 'processing', 'ready'], true)) {
+                $this->inventoryService->reserveForOrder($order->load('items'));
             }
 
             $oldStatus = $order->status;
@@ -152,6 +160,14 @@ class OrderService
                 'remarks' => $remarks,
             ]);
 
+            $this->notifyOrderUsers(
+                $order,
+                "order.{$newStatus}",
+                "Order {$newStatus}",
+                "{$order->order_number} changed from {$oldStatus} to {$newStatus}.",
+                [$order->created_by, $order->assigned_to],
+            );
+
             return $order->fresh();
         });
     }
@@ -165,7 +181,8 @@ class OrderService
             }
 
             $before = $order->only(['customer_id', 'assigned_to', 'order_date', 'priority', 'currency', 'subtotal', 'discount_amount', 'tax_amount', 'total_amount']);
-            $before['items'] = $order->items()->get(['product_id', 'product_name', 'sku', 'quantity', 'unit_price', 'line_total'])->toArray();
+            $previousItems = $order->items()->get(['product_id', 'product_name', 'sku', 'quantity', 'unit_price', 'line_total']);
+            $before['items'] = $previousItems->toArray();
             if (isset($data['customer_id'])) {
                 $customer = Customer::findOrFail($data['customer_id']);
                 $data['customer_snapshot'] = $customer->only(['name', 'email', 'phone', 'billing_address', 'shipping_address']);
@@ -173,18 +190,29 @@ class OrderService
 
             $subtotalCents = (int) round((float) $order->subtotal * 100);
             if (isset($data['items'])) {
-                $products = Product::query()
-                    ->whereIn('id', collect($data['items'])->pluck('product_id'))
-                    ->where('is_active', true)
+                $productIds = collect($data['items'])->pluck('product_id')
+                    ->merge($previousItems->pluck('product_id'))
+                    ->unique()
+                    ->sort()
+                    ->values();
+                $products = Product::withTrashed()
+                    ->whereIn('id', $productIds)
+                    ->orderBy('id')
                     ->lockForUpdate()
                     ->get()
                     ->keyBy('id');
 
-                if ($products->count() !== count($data['items'])) {
-                    throw ValidationException::withMessages(['items' => 'One or more products are unavailable.']);
+                foreach ($data['items'] as $item) {
+                    $product = $products->get($item['product_id']);
+                    if (! $product || ! $product->is_active || $product->trashed()) {
+                        throw ValidationException::withMessages(['items' => 'One or more selected products are inactive or unavailable.']);
+                    }
                 }
 
-                $currencies = $products->map(fn (Product $product) => strtoupper($product->currency))->unique()->values();
+                $currencies = collect($data['items'])
+                    ->map(fn (array $item) => strtoupper($products->get($item['product_id'])->currency))
+                    ->unique()
+                    ->values();
                 if ($currencies->count() !== 1) {
                     throw ValidationException::withMessages(['currency' => 'All products in an order must use the same currency.']);
                 }
@@ -214,6 +242,7 @@ class OrderService
 
                 $order->items()->delete();
                 $order->items()->createMany($lines);
+                $this->inventoryService->replaceOrderReservation($order, $lines);
                 $data['currency'] = $currencies[0];
                 $data['subtotal'] = number_format($subtotalCents / 100, 2, '.', '');
                 unset($data['items']);
@@ -247,6 +276,7 @@ class OrderService
             }
 
             $before = $order->only(['status', 'total_amount']);
+            $this->inventoryService->releaseForOrder($order->load('items'));
             $order->deleted_by = $order->updated_by = auth()->id();
             $order->save();
             $order->delete();
@@ -264,8 +294,42 @@ class OrderService
             $order->save();
             $this->auditLogService->record($order, 'order.assigned', $before, ['assigned_to' => $order->assigned_to]);
 
+            if ($assignedUserId) {
+                $this->notifyOrderUsers(
+                    $order,
+                    'order.assigned',
+                    'Order assigned to you',
+                    "{$order->order_number} has been assigned to you.",
+                    [$assignedUserId],
+                );
+            }
+
             return $order->fresh();
         });
+    }
+
+    private function notifyOrderUsers(Order $order, string $action, string $title, string $message, array $recipientIds): void
+    {
+        $recipientIds = collect($recipientIds)
+            ->filter()
+            ->unique()
+            ->reject(fn (int $recipientId) => $recipientId === auth()->id());
+
+        if ($recipientIds->isEmpty()) {
+            return;
+        }
+
+        User::query()->whereIn('id', $recipientIds)->get()->each(
+            fn (User $user) => $user->notify(new OrderActivityNotification(
+                $action,
+                $title,
+                $message,
+                $order->id,
+                $order->order_number,
+                $order->status,
+                $order->priority,
+            )),
+        );
     }
 
     private function generateOrderNumber(): string
