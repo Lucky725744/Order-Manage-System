@@ -50,7 +50,6 @@ const store = useUserStore()
     <Column header="Status" style="min-width: 7rem">
       <template #body="{ data }">
         <div class="flex items-center gap-2" @click.stop>
-          <Tag :value="getStatusMeta('entity', data.is_active).label" :severity="getStatusMeta('entity', data.is_active).severity" />
           <ToggleSwitch
             :model-value="data.is_active"
             :disabled="store.statusUpdatingIds.includes(data.id)"

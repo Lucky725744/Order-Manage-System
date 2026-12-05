@@ -98,7 +98,7 @@ useStoreToasts(store, [{ key: 'listError', summary: 'Products could not be loade
           </template>
         </Column>
 
-        <Column header="Status" style="min-width: 8rem">
+        <Column header="Status" style="min-width: 8rem" v-if="store.canManageProducts">
           <template #body="{ data: product }">
             <div class="flex items-center gap-2" @click.stop>
               <ToggleSwitch
