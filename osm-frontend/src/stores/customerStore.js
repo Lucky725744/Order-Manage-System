@@ -8,7 +8,6 @@ import { formatCurrency as formatConfiguredCurrency } from '@/utils/currencyHelp
 
 const DEFAULT_PER_PAGE = 10
 const emptyForm = () => ({
-  customer_number: '',
   name: '',
   email: '',
   phone: '',
@@ -95,7 +94,6 @@ export const useCustomerStore = defineStore('customers', () => {
   function setFormData(customer = null) {
     const address = customer?.billing_address
     formData.value = {
-      customer_number: customer?.customer_number || '',
       name: customer?.name || '',
       email: customer?.email || '',
       phone: customer?.mobile || customer?.phone || '',
@@ -177,10 +175,6 @@ export const useCustomerStore = defineStore('customers', () => {
   }
 
   function validateForm() {
-    if (!formData.value.customer_number.trim()) {
-      error.value = 'Enter a customer number.'
-      return false
-    }
     if (!formData.value.name.trim()) {
       error.value = 'Enter the customer name.'
       return false
@@ -201,7 +195,6 @@ export const useCustomerStore = defineStore('customers', () => {
     const customerId = formMode.value === 'edit' ? selectedCustomer.value?.id : null
     const address = formData.value.address.trim()
     const payload = {
-      customer_number: formData.value.customer_number.trim(),
       name: formData.value.name.trim(),
       email: formData.value.email.trim() || null,
       phone: formData.value.phone.trim() || null,

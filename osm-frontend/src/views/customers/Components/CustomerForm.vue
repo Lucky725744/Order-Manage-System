@@ -20,10 +20,6 @@ const store = useCustomerStore()
 
     <div class="grid grid-cols-1 gap-5 p-4 sm:grid-cols-2 sm:p-5">
       <FloatLabel variant="on" class="w-full">
-        <InputText id="customer-number" v-model.trim="store.formData.customer_number" class="w-full" maxlength="255" required />
-        <label for="customer-number">Customer number</label>
-      </FloatLabel>
-      <FloatLabel variant="on" class="w-full">
         <InputText id="customer-name" v-model.trim="store.formData.name" class="w-full" autocomplete="name" maxlength="255" required />
         <label for="customer-name">Customer name</label>
       </FloatLabel>
