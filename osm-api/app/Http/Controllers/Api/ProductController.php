@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
-use App\Services\AuditLogService;
 use App\Services\InventoryService;
 use App\Services\SystemOptionsService;
 use App\Support\ApiResponse;
@@ -16,7 +15,6 @@ use Illuminate\Support\Str;
 class ProductController extends Controller
 {
     public function __construct(
-        private readonly AuditLogService $auditLogService,
         private readonly InventoryService $inventoryService,
         private readonly SystemOptionsService $systemOptionsService,
     ) {}
@@ -56,8 +54,6 @@ class ProductController extends Controller
             $data['sku'] = $this->generateSku($data['name'] ?? null);
             $product = Product::create($data);
             $this->inventoryService->recordInitialStock($product, $initialStock);
-            $this->auditLogService->record($product, 'product.created', null, $product->only(['sku', 'name', 'unit_price', 'currency', 'stock_quantity', 'is_active']));
-
             return $product;
         });
 
@@ -78,8 +74,6 @@ class ProductController extends Controller
         $product = DB::transaction(function () use ($product, $data) {
             $before = $product->only(['sku', 'name', 'unit_price', 'currency', 'stock_quantity', 'is_active']);
             $product->update($data);
-            $this->auditLogService->record($product, 'product.updated', $before, $product->only(array_keys($before)));
-
             return $product;
         });
 
@@ -94,7 +88,6 @@ class ProductController extends Controller
             $product->deleted_by = $product->updated_by = auth()->id();
             $product->save();
             $product->delete();
-            $this->auditLogService->record($product, 'product.deleted', $before, ['is_active' => false]);
         });
 
         return ApiResponse::success(null, 'Product deactivated successfully');
