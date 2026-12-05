@@ -2,7 +2,35 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [],
+  routes: [
+    { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { guestOnly: true } },
+    { path: '/', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { requiresAuth: true } },
+    { path: '/users', name: 'users', component: () => import('@/views/users/UserListView.vue'), meta: { requiresAuth: true, permission: 'can-manage-users' } },
+    { path: '/users/:id', name: 'user-detail', component: () => import('@/views/users/UserDetailView.vue'), meta: { requiresAuth: true, permission: 'can-manage-users' } },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+  ],
+})
+
+router.beforeEach(async (to) => {
+  const { useAuthStore } = await import('@/stores/auth')
+  const auth = useAuthStore()
+
+  if (auth.token && !auth.user) {
+    try {
+      await auth.restoreSession()
+    } catch {
+      if (to.meta.requiresAuth) return { name: 'login', query: { redirect: to.fullPath } }
+    }
+  }
+
+  if (to.meta.requiresAuth && !auth.isAuthenticated) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+
+  if (to.meta.permission && !auth.hasPermission(to.meta.permission)) return { name: 'dashboard' }
+
+  if (to.meta.guestOnly && auth.isAuthenticated) return { name: 'dashboard' }
+  return true
 })
 
 export default router
