@@ -29,13 +29,17 @@ const store = useOrderStore()
       <Dropdown id="order-filter-assignee" v-model="store.filters.assigneeId" :options="store.assignees" option-label="name" option-value="id" show-clear filter class="w-full" />
       <label for="order-filter-assignee">Assigned employee</label>
     </FloatLabel>
-    <div class="w-full">
-      <label for="order-filter-date-from" class="mb-1.5 block text-xs font-medium text-surface-600 dark:text-slate-300">From date</label>
-      <InputText id="order-filter-date-from" v-model="store.filters.dateFrom" type="date" class="w-full" />
+   <div class="w-full">
+      <FloatLabel variant="on" class="w-full">
+        <DatePicker input-id="order-filter-date-from" v-model="store.filters.dateFrom" date-format="yy-mm-dd" update-model-type="string" show-icon icon-display="input" class="w-full" input-class="w-full" />
+        <label for="order-filter-date-from">From date</label>
+      </FloatLabel>
     </div>
     <div class="w-full">
-      <label for="order-filter-date-to" class="mb-1.5 block text-xs font-medium text-surface-600 dark:text-slate-300">To date</label>
-      <InputText id="order-filter-date-to" v-model="store.filters.dateTo" type="date" class="w-full" />
+      <FloatLabel variant="on" class="w-full">
+        <DatePicker input-id="order-filter-date-to" v-model="store.filters.dateTo" date-format="yy-mm-dd" update-model-type="string" show-icon icon-display="input" class="w-full" input-class="w-full" />
+        <label for="order-filter-date-to">To date</label>
+      </FloatLabel>
     </div>
     <div class="flex gap-2 sm:col-span-2 xl:col-span-4 xl:justify-end">
       <Button type="submit" label="Apply" class="flex-1 sm:flex-none" />
