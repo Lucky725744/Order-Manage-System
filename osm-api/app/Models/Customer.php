@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Models\Concerns\TracksUserChanges;
+use App\Observers\CustomerObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 
+#[ObservedBy(CustomerObserver::class)]
 class Customer extends Model
 {
     use HasFactory;

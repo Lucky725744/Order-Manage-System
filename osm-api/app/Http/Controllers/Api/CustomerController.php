@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
-use App\Services\AuditLogService;
 use App\Services\SystemOptionsService;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,7 +14,6 @@ use Illuminate\Validation\Rule;
 class CustomerController extends Controller
 {
     public function __construct(
-        private readonly AuditLogService $auditLogService,
         private readonly SystemOptionsService $systemOptionsService,
     ) {}
 
@@ -64,8 +62,6 @@ class CustomerController extends Controller
         $customer = DB::transaction(function () use ($data) {
             $data['customer_number'] = $this->generateCustomerNumber();
             $customer = Customer::create($data);
-            $this->auditLogService->record($customer, 'customer.created', null, $customer->only(['customer_number', 'name', 'email', 'mobile', 'company_name']));
-
             return $customer;
         });
 
@@ -116,10 +112,7 @@ class CustomerController extends Controller
         $data['updated_by'] = auth()->id();
 
         $customer = DB::transaction(function () use ($customer, $data) {
-            $before = $customer->only(['customer_number', 'name', 'email', 'mobile', 'company_name', 'is_active']);
             $customer->update($data);
-            $this->auditLogService->record($customer, 'customer.updated', $before, $customer->only(array_keys($before)));
-
             return $customer;
         });
 
@@ -129,12 +122,10 @@ class CustomerController extends Controller
     public function destroy(Customer $customer)
     {
         DB::transaction(function () use ($customer) {
-            $before = $customer->only(['is_active']);
             $customer->is_active = false;
             $customer->deleted_by = $customer->updated_by = auth()->id();
             $customer->save();
             $customer->delete();
-            $this->auditLogService->record($customer, 'customer.deleted', $before, ['is_active' => false]);
         });
 
         return ApiResponse::success(null, 'Customer deactivated successfully');
