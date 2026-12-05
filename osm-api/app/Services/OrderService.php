@@ -124,9 +124,10 @@ class OrderService
             }
 
             $user = auth()->user();
-            if (OrderStatusHelper::isStaffOnly($user) && ! OrderStatusHelper::isStaffAllowedTransition($order->status, $newStatus)) {
-                abort(403, 'Staff may only move assigned orders into processing or ready.');
-            }
+            /* Allowing only staff to transition from confirmed to processing and processing to ready */
+            // if (OrderStatusHelper::isStaffOnly($user) && ! OrderStatusHelper::isStaffAllowedTransition($order->status, $newStatus)) {
+            //     abort(403, 'Staff may only move assigned orders into processing or ready.');
+            // }
 
             if ($newStatus === 'cancelled' && in_array($order->status, ['draft', 'pending', 'confirmed', 'processing', 'ready'], true)) {
                 $this->inventoryService->releaseForOrder($order->load('items'));

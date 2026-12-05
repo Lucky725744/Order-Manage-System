@@ -99,8 +99,10 @@ export const useOrderStore = defineStore('orders', () => {
     const transitions = Array.isArray(currentOrder.value.allowed_next_statuses)
       ? currentOrder.value.allowed_next_statuses
       : systemOptions.getAllowedNextStatuses(currentOrder.value.status)
-    if (!isStaff.value || auth.hasRole('admin')) return transitions
-    return transitions.filter((status) => ['processing', 'ready'].includes(status))
+      return transitions
+
+    //if (!isStaff.value || auth.hasRole('admin')) return transitions // allowing admin to transition to any status, including processing and ready
+    //return transitions.filter((status) => ['processing', 'ready'].includes(status))
   })
   const transitionOptions = computed(() => availableTransitions.value
     .filter((value) => value !== 'cancelled')
