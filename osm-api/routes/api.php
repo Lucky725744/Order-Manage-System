@@ -3,9 +3,11 @@
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\InventoryMovementController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\OrderNoteController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PermissionController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\RoleController;
@@ -17,6 +19,10 @@ Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('me', [AuthController::class, 'me']);
+    Route::get('dashboard', DashboardController::class)->middleware('can:can-view-orders');
+    Route::get('notifications', [NotificationController::class, 'index']);
+    Route::patch('notifications/read-all', [NotificationController::class, 'markAllRead']);
+    Route::patch('notifications/{notification}/read', [NotificationController::class, 'markRead']);
 
     Route::apiResource('users', UserController::class)->middleware('can:can-manage-users');
     Route::apiResource('roles', RoleController::class)->middleware('can:can-manage-roles');
