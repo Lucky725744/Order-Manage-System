@@ -9,6 +9,8 @@ const router = createRouter({
     { path: '/users/:id', name: 'user-detail', component: () => import('@/views/users/UserDetailView.vue'), meta: { requiresAuth: true, permission: 'can-manage-users' } },
     { path: '/customers', name: 'customers', component: () => import('@/views/customers/CustomerListView.vue'), meta: { requiresAuth: true, permission: 'can-view-orders' } },
     { path: '/customers/:id', name: 'customer-detail', component: () => import('@/views/customers/CustomerDetailView.vue'), meta: { requiresAuth: true, permission: 'can-view-orders' } },
+    { path: '/products', name: 'products', component: () => import('@/views/products/ProductListView.vue'), meta: { requiresAuth: true, permission: 'can-view-orders' } },
+    { path: '/products/:id', name: 'product-detail', component: () => import('@/views/products/ProductDetailView.vue'), meta: { requiresAuth: true, permission: 'can-view-orders' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
