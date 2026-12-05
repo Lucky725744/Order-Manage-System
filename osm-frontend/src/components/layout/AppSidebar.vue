@@ -21,6 +21,10 @@ const auth = useAuthStore()
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1.5A5.5 5.5 0 018.5 13h1a5.5 5.5 0 015.5 5.5V20zM17 8h4m-2-2v4m-1.5 4.3a5.5 5.5 0 013.5 5.2V20"/></svg>
         <span>Users</span>
       </RouterLink>
+      <RouterLink v-if="auth.hasPermission('can-view-orders')" class="nav-link" :class="{ active: ['customers', 'customer-detail'].includes(route.name) }" to="/customers">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1.5A5.5 5.5 0 018.5 13h1a5.5 5.5 0 015.5 5.5V20zM17 8h4m-2-2v4m-1.5 4.3a5.5 5.5 0 013.5 5.2V20"/></svg>
+        <span>Customers</span>
+      </RouterLink>
     </nav>
     <div class="sidebar-bottom">
       <div class="sidebar-note"><span class="note-icon">✦</span><div><strong>Good work starts here</strong><small>Your orders, all in one place.</small></div></div>

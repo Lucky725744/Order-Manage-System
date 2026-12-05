@@ -7,6 +7,8 @@ const router = createRouter({
     { path: '/', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { requiresAuth: true } },
     { path: '/users', name: 'users', component: () => import('@/views/users/UserListView.vue'), meta: { requiresAuth: true, permission: 'can-manage-users' } },
     { path: '/users/:id', name: 'user-detail', component: () => import('@/views/users/UserDetailView.vue'), meta: { requiresAuth: true, permission: 'can-manage-users' } },
+    { path: '/customers', name: 'customers', component: () => import('@/views/customers/CustomerListView.vue'), meta: { requiresAuth: true, permission: 'can-view-orders' } },
+    { path: '/customers/:id', name: 'customer-detail', component: () => import('@/views/customers/CustomerDetailView.vue'), meta: { requiresAuth: true, permission: 'can-view-orders' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

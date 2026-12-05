@@ -15,6 +15,7 @@ import MultiSelect from 'primevue/multiselect'
 import Select from 'primevue/select'
 import Tag from 'primevue/tag'
 import ToggleSwitch from 'primevue/toggleswitch'
+import Textarea from 'primevue/textarea'
 
 import App from './App.vue'
 import router from './router'
@@ -43,6 +44,7 @@ const uiComponents = {
   Select,
   Tag,
   ToggleSwitch,
+  Textarea,
 }
 
 Object.entries(uiComponents).forEach(([name, component]) => app.component(name, component))
