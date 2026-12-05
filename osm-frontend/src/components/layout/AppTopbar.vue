@@ -14,9 +14,10 @@ const breadcrumbItems = computed(() => {
   if (routeName === 'order-detail') return [{ label: 'Orders', to: { name: 'orders' } }, { label: 'Details' }]
 
   const labels = {
-    dashboard: 'Overview', users: 'Users', 'user-detail': 'User details',
+    dashboard: 'Overview', users: 'Users', 'user-detail': 'User details', roles: 'Roles & permissions',
     customers: 'Customers', 'customer-detail': 'Customer details',
     products: 'Products', 'product-detail': 'Product details', orders: 'Orders',
+    notifications: 'Notifications', 'audit-logs': 'Audit logs',
   }
   return [{ label: labels[routeName] || 'Overview' }]
 })

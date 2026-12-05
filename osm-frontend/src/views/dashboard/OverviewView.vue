@@ -6,6 +6,8 @@ import { useDashboardStore } from '@/stores/dashboardStore'
 import DashboardStatCard from './components/DashboardStatCard.vue'
 import OrderStatusDistribution from './components/OrderStatusDistribution.vue'
 import RevenueTrendChart from './components/RevenueTrendChart.vue'
+import { formatCurrency } from '@/utils/currencyHelper'
+import { getStatusMeta } from '@/utils/statusHelper'
 
 const store = useDashboardStore()
 const {
@@ -22,7 +24,6 @@ const {
   statusDistribution,
   revenueTrend,
   recentOrders,
-  currency,
   timeframe,
   loading,
   loaded,
@@ -43,11 +44,7 @@ const cards = computed(() => [
 ])
 
 function formatMoney(value) {
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency.value, maximumFractionDigits: 2 }).format(Number(value || 0))
-  } catch {
-    return `${currency.value} ${Number(value || 0).toLocaleString()}`
-  }
+  return formatCurrency(value)
 }
 
 function formatDate(value) {
@@ -93,7 +90,7 @@ onMounted(() => {
 
         <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
           <OrderStatusDistribution :items="statusDistribution" :loading="loading && !loaded" />
-          <RevenueTrendChart :points="revenueTrend[timeframe]" :loading="loading && !loaded" :currency="currency" :timeframe="timeframe" @update:timeframe="store.setTimeframe" />
+          <RevenueTrendChart :points="revenueTrend[timeframe]" :loading="loading && !loaded" :timeframe="timeframe" @update:timeframe="store.setTimeframe" />
         </div>
 
         <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800" aria-labelledby="recent-orders-title">
@@ -108,7 +105,7 @@ onMounted(() => {
               <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900/50 dark:text-slate-400"><tr><th class="px-5 py-3 font-medium">Order</th><th class="px-5 py-3 font-medium">Customer</th><th class="px-5 py-3 font-medium">Date</th><th class="px-5 py-3 font-medium">Status</th><th class="px-5 py-3 text-right font-medium">Total</th></tr></thead>
               <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
                 <tr v-for="order in recentOrders" :key="order.id" class="text-slate-600 dark:text-slate-300">
-                  <td class="px-5 py-3 font-semibold text-slate-900 dark:text-white">{{ order.order_number }}</td><td class="px-5 py-3">{{ order.customer?.name || order.customer_snapshot?.name || '—' }}</td><td class="px-5 py-3">{{ formatDate(order.order_date) }}</td><td class="px-5 py-3"><span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs capitalize text-slate-700 dark:bg-slate-700 dark:text-slate-200">{{ order.status }}</span></td><td class="px-5 py-3 text-right font-medium tabular-nums text-slate-900 dark:text-white">{{ formatMoney(order.total_amount) }}</td>
+                  <td class="px-5 py-3 font-semibold text-slate-900 dark:text-white">{{ order.order_number }}</td><td class="px-5 py-3">{{ order.customer?.name || order.customer_snapshot?.name || '—' }}</td><td class="px-5 py-3">{{ formatDate(order.order_date) }}</td><td class="px-5 py-3"><Tag :value="getStatusMeta('order', order.status).label" :severity="getStatusMeta('order', order.status).severity" /></td><td class="px-5 py-3 text-right font-medium tabular-nums text-slate-900 dark:text-white">{{ formatMoney(order.total_amount) }}</td>
                 </tr>
               </tbody>
             </table>
