@@ -2,19 +2,17 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useConfirmStore } from '@/stores/confirmStore'
+import { useSystemOptionsStore } from '@/stores/systemOptionsStore'
 import { userApi } from '@/features/users/api/userApi'
 
 const DEFAULT_PER_PAGE = 10
 const emptyForm = () => ({ name: '', email: '', password: '', role_ids: [], is_active: true })
-const statusOptions = [
-  { label: 'All statuses', value: null },
-  { label: 'Active', value: true },
-  { label: 'Inactive', value: false },
-]
 
 export const useUserStore = defineStore('users', () => {
   const auth = useAuthStore()
   const confirmation = useConfirmStore()
+  const systemOptions = useSystemOptionsStore()
+  const statusOptions = computed(() => systemOptions.entityStatusOptions)
   const canAssignRoles = computed(() => auth.hasPermission('can-manage-roles'))
   const users = ref([])
   const roles = ref([])
@@ -67,7 +65,7 @@ export const useUserStore = defineStore('users', () => {
   }
 
   async function loadPage() {
-    await Promise.all([fetchUsers(1), fetchRoles()])
+    await Promise.all([systemOptions.fetchOptions(), fetchUsers(1), fetchRoles()])
   }
 
   async function applyFilters() {

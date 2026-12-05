@@ -3,19 +3,11 @@ import { defineStore } from 'pinia'
 import { orderApi } from '@/features/orders/api/orderApi'
 import { useAuthStore } from '@/stores/auth'
 import { useConfirmStore } from '@/stores/confirmStore'
+import { useSystemOptionsStore } from '@/stores/systemOptionsStore'
 import { showToast } from '@/utils/toast'
+import { calculateLineTotal, formatCurrency as formatConfiguredCurrency, parseAmount } from '@/utils/currencyHelper'
 
 const DEFAULT_PER_PAGE = 15
-const PRIORITIES = ['low', 'normal', 'high', 'urgent']
-const TRANSITIONS = {
-  draft: ['pending', 'cancelled'],
-  pending: ['confirmed', 'cancelled'],
-  confirmed: ['processing', 'cancelled'],
-  processing: ['ready', 'cancelled'],
-  ready: ['completed', 'cancelled'],
-  completed: [],
-  cancelled: [],
-}
 
 function emptyForm() {
   return {
@@ -50,6 +42,7 @@ function normalizeOrder(order) {
 export const useOrderStore = defineStore('orders', () => {
   const auth = useAuthStore()
   const confirmation = useConfirmStore()
+  const systemOptions = useSystemOptionsStore()
   const orders = ref([])
   const currentOrder = ref(null)
   const customers = ref([])
@@ -82,6 +75,7 @@ export const useOrderStore = defineStore('orders', () => {
   const itemsChanged = ref(false)
   const wizardStep = ref(0)
   const notes = ref([])
+  const auditLogs = ref([])
   const newNote = ref('')
   const statusDraft = ref('')
   const statusRemarks = ref('')
@@ -93,27 +87,30 @@ export const useOrderStore = defineStore('orders', () => {
   const canAssign = computed(() => auth.hasPermission('can-assign-orders'))
   const canChangeStatus = computed(() => auth.hasPermission('can-change-order-status'))
   const canAddNotes = computed(() => auth.hasPermission('can-add-order-notes'))
+  const canViewAuditLogs = computed(() => auth.hasPermission('can-view-audit-logs'))
   const isStaff = computed(() => auth.hasRole('staff'))
-  const priorities = PRIORITIES
-  const statuses = Object.keys(TRANSITIONS)
-  const priorityOptions = PRIORITIES.map((value) => ({ label: value[0].toUpperCase() + value.slice(1), value }))
-  const statusOptions = statuses.map((value) => ({ label: value[0].toUpperCase() + value.slice(1), value }))
+  const currencyCode = computed(() => currentOrder.value?.currency || systemOptions.currency.code)
+  const priorities = computed(() => systemOptions.priorities.map((option) => option.value))
+  const statuses = computed(() => systemOptions.orderStatuses.map((option) => option.value))
+  const priorityOptions = computed(() => systemOptions.priorityOptions)
+  const statusOptions = computed(() => systemOptions.orderStatusOptions)
   const availableTransitions = computed(() => {
     if (!currentOrder.value || !canChangeStatus.value) return []
-    const transitions = TRANSITIONS[currentOrder.value.status] || []
-    if (!isStaff.value) return transitions
+    const transitions = Array.isArray(currentOrder.value.allowed_next_statuses)
+      ? currentOrder.value.allowed_next_statuses
+      : systemOptions.getAllowedNextStatuses(currentOrder.value.status)
+    if (!isStaff.value || auth.hasRole('admin')) return transitions
     return transitions.filter((status) => ['processing', 'ready'].includes(status))
   })
-  const transitionOptions = computed(() => availableTransitions.value.filter((value) => value !== 'cancelled').map((value) => ({
-    label: value[0].toUpperCase() + value.slice(1),
-    value,
-  })))
+  const transitionOptions = computed(() => availableTransitions.value
+    .filter((value) => value !== 'cancelled')
+    .map((value) => ({ ...systemOptions.getStatusMeta('order', value), value })))
   const lineItems = computed(() => formData.value.items.map((item) => {
     const product = products.value.find((candidate) => candidate.id === Number(item.product_id))
     const existingItem = currentOrder.value?.items?.find((candidate) => candidate.product_id === Number(item.product_id))
     const unitPrice = Number(product?.unit_price ?? existingItem?.unit_price ?? 0)
     const quantity = Number(item.quantity || 0)
-    const lineTotal = Math.round(unitPrice * quantity * 100) / 100
+    const lineTotal = calculateLineTotal(quantity, unitPrice)
     return {
       ...item,
       product,
@@ -121,18 +118,18 @@ export const useOrderStore = defineStore('orders', () => {
       name: product?.name || existingItem?.product_name || 'Choose a product',
       unitPrice,
       lineTotal,
-      currency: product?.currency || currentOrder.value?.currency || 'USD',
+      currency: product?.currency || systemOptions.currency.code,
     }
   }))
   const subtotal = computed(() => {
-    if (formMode.value === 'edit' && currentOrder.value) return Number(currentOrder.value.subtotal || 0)
+    if (formMode.value === 'edit' && currentOrder.value) return parseAmount(currentOrder.value.subtotal)
     return Math.round(lineItems.value.reduce((total, item) => total + item.lineTotal, 0) * 100) / 100
   })
-  const discountTotal = computed(() => Number(formData.value.discount_amount || 0))
+  const discountTotal = computed(() => parseAmount(formData.value.discount_amount))
   const taxTotal = computed(() => formMode.value === 'edit'
-    ? Number(currentOrder.value?.tax_amount || 0)
+    ? parseAmount(currentOrder.value?.tax_amount)
     : 0)
-  const grandTotal = computed(() => Math.round((subtotal.value - discountTotal.value + taxTotal.value) * 100) / 100)
+  const grandTotal = computed(() => calculateLineTotal(1, subtotal.value, discountTotal.value, taxTotal.value))
 
   async function fetchOrders(page = pagination.value.currentPage) {
     loading.value = true
@@ -184,7 +181,7 @@ export const useOrderStore = defineStore('orders', () => {
   }
 
   async function loadListPage() {
-    await Promise.all([fetchFilterOptions(), fetchOrders(1)])
+    await Promise.all([systemOptions.fetchOptions(), fetchFilterOptions(), fetchOrders(1)])
   }
 
   async function fetchFormOptions() {
@@ -239,11 +236,26 @@ export const useOrderStore = defineStore('orders', () => {
     }
   }
 
+  async function fetchOrderAuditLogs(orderId = currentOrder.value?.id) {
+    auditLogs.value = []
+    if (!orderId || !canViewAuditLogs.value) return
+    try {
+      const response = await orderApi.auditLogs(auth.token, orderId)
+      auditLogs.value = response.data?.data || []
+    } catch (requestError) {
+      showToast({ severity: 'error', summary: 'Order activity could not be loaded', detail: requestError.message || 'Unable to load order activity.' })
+    }
+  }
+
   async function loadOrderDetail(orderId) {
     notes.value = []
+    auditLogs.value = []
     notice.value = ''
-    await Promise.all([fetchOrderById(orderId), fetchFilterOptions()])
-    if (currentOrder.value?.id === Number(orderId)) await fetchOrderNotes(orderId)
+    currentOrder.value = null
+    await Promise.all([systemOptions.fetchOptions(), fetchOrderById(orderId), fetchFilterOptions()])
+    if (currentOrder.value?.id === Number(orderId)) {
+      await Promise.all([fetchOrderNotes(orderId), fetchOrderAuditLogs(orderId)])
+    }
   }
 
   async function initializeForm(mode = 'create', orderId = null) {
@@ -253,7 +265,9 @@ export const useOrderStore = defineStore('orders', () => {
     formError.value = ''
     error.value = ''
     referencesError.value = ''
+    await systemOptions.fetchOptions()
     if (mode === 'edit' && orderId) {
+      currentOrder.value = null
       const order = await fetchOrderById(orderId)
       if (!order) return
     }
@@ -321,7 +335,6 @@ export const useOrderStore = defineStore('orders', () => {
     const product = products.value.find((candidate) => candidate.id === Number(productId))
     if (item) {
       item.product_id = product ? product.id : null
-      if (product && index === 0) formData.value.currency = product.currency
       itemsChanged.value = true
     }
   }
@@ -344,8 +357,6 @@ export const useOrderStore = defineStore('orders', () => {
         formError.value = 'Choose a product and enter a quantity greater than zero for every line.'
       } else if (new Set(formData.value.items.map((item) => Number(item.product_id))).size !== formData.value.items.length) {
         formError.value = 'Each product can only appear once. Update its quantity instead.'
-      } else if (new Set(formData.value.items.map((item) => products.value.find((product) => product.id === Number(item.product_id))?.currency)).size > 1) {
-        formError.value = 'All products in an order must use the same currency.'
       }
     } else if (step === 2) {
       if (discountTotal.value < 0 || discountTotal.value > subtotal.value) formError.value = 'Discount must be between zero and the subtotal.'
@@ -388,10 +399,8 @@ export const useOrderStore = defineStore('orders', () => {
     saving.value = true
     formError.value = ''
     try {
-      const firstProduct = products.value.find((product) => product.id === Number(formData.value.items[0]?.product_id))
       const payload = {
         ...getOrderPayload(),
-        currency: firstProduct?.currency || 'USD',
         items: formData.value.items.map((item) => ({
           product_id: Number(item.product_id),
           quantity: Number(item.quantity).toFixed(3),
@@ -558,12 +567,12 @@ export const useOrderStore = defineStore('orders', () => {
     return products.value.find((product) => product.id === Number(productId)) || null
   }
 
-  function formatCurrency(amount, currency = 'USD') {
-    try {
-      return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(Number(amount || 0))
-    } catch {
-      return `${currency} ${Number(amount || 0).toFixed(2)}`
-    }
+  function formatCurrency(amount, currencyOverride = null) {
+    return formatConfiguredCurrency(amount, {
+      currency: currencyOverride || currentOrder.value?.currency || systemOptions.currency.code,
+      symbol: currentOrder.value?.currency_symbol || systemOptions.currency.symbol,
+      locale: currentOrder.value?.locale || systemOptions.currency.locale,
+    })
   }
 
   function formatDate(value, dateOnly = false) {
@@ -593,26 +602,31 @@ export const useOrderStore = defineStore('orders', () => {
   }
 
   function prioritySeverity(priority) {
-    return { urgent: 'danger', high: 'warn', normal: 'info', low: 'secondary' }[priority] || 'secondary'
+    return systemOptions.getStatusMeta('priority', priority).severity
   }
 
   function statusSeverity(status) {
-    return {
-      completed: 'success', ready: 'success', processing: 'info', confirmed: 'info',
-      pending: 'warn', draft: 'secondary', cancelled: 'danger',
-    }[status] || 'secondary'
+    return systemOptions.getStatusMeta('order', status).severity
+  }
+
+  function statusMeta(status) {
+    return systemOptions.getStatusMeta('order', status)
+  }
+
+  function priorityMeta(priority) {
+    return systemOptions.getStatusMeta('priority', priority)
   }
 
   return {
     orders, currentOrder, customers, products, assignees, filters, pagination, loading, detailLoading,
     referencesLoading, referencesError, saving, workflowSaving, error, listError, formError, notice, formMode, formData,
-    wizardStep, notes, newNote, statusDraft, statusRemarks, assigneeDraft, canCreate, canUpdate,
-    canDelete, canAssign, canChangeStatus, canAddNotes, isStaff, priorities, statuses, availableTransitions,
+    wizardStep, notes, auditLogs, newNote, statusDraft, statusRemarks, assigneeDraft, canCreate, canUpdate,
+    canDelete, canAssign, canChangeStatus, canAddNotes, canViewAuditLogs, isStaff, currencyCode, priorities, statuses, availableTransitions,
     priorityOptions, statusOptions, transitionOptions, lineItems, subtotal, discountTotal, taxTotal, grandTotal, itemsChanged,
-    fetchOrders, fetchFilterOptions, fetchFormOptions, fetchOrderById, fetchOrderNotes, loadOrderDetail, initializeForm,
+    fetchOrders, fetchFilterOptions, fetchFormOptions, fetchOrderById, fetchOrderNotes, fetchOrderAuditLogs, loadOrderDetail, initializeForm,
     loadListPage, resetFilters, applyFilters, changePage, setSorting, addLineItem, removeLineItem, setLineProduct, setLineQuantity,
     validateStep, nextStep, previousStep, createOrder, updateOrder, submitWizard, changeOrderStatus,
     assignOrder, cancelOrder, addOrderNote, deleteOrder, canEditOrder, canDeleteOrder, getProduct,
-    formatCurrency, formatDate, customerName, customerNameById, assigneeNameById, prioritySeverity, statusSeverity,
+    formatCurrency, formatDate, customerName, customerNameById, assigneeNameById, prioritySeverity, statusSeverity, statusMeta, priorityMeta,
   }
 })

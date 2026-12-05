@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import AppShell from '@/components/layout/AppShell.vue'
 import { useProductStore } from '@/stores/productStore'
 import { useStoreToasts } from '@/composables/useStoreToasts'
+import { getStatusMeta } from '@/utils/statusHelper'
 
 const route = useRoute()
 const store = useProductStore()
@@ -45,13 +46,13 @@ onMounted(() => store.fetchProductDetail(route.params.id))
             <h2 class="mt-1 text-xl font-semibold text-surface-900 dark:text-surface-100">{{ store.productDetail.name }}</h2>
             <p class="mt-2 whitespace-pre-line text-sm leading-6 text-surface-600 dark:text-surface-300">{{ store.productDetail.description || 'No description provided.' }}</p>
           </div>
-          <Tag :value="store.productDetail.is_active ? 'Active' : 'Inactive'" :severity="store.productDetail.is_active ? 'success' : 'secondary'" />
+          <Tag :value="getStatusMeta('entity', store.productDetail.is_active).label" :severity="getStatusMeta('entity', store.productDetail.is_active).severity" />
         </header>
 
         <dl class="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2">
           <div class="rounded-lg border border-surface-200 p-4 dark:border-surface-700">
             <dt class="text-xs text-surface-500">Unit price</dt>
-            <dd class="mt-2 text-xl font-semibold text-surface-900 dark:text-surface-100">{{ store.formatCurrency(store.productDetail.unit_price, store.productDetail.currency || 'USD') }}</dd>
+            <dd class="mt-2 text-xl font-semibold text-surface-900 dark:text-surface-100">{{ store.formatCurrency(store.productDetail.unit_price) }}</dd>
           </div>
           <div class="rounded-lg border border-surface-200 p-4 dark:border-surface-700">
             <dt class="text-xs text-surface-500">Stock level</dt>

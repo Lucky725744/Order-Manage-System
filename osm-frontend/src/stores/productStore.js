@@ -3,6 +3,8 @@ import { defineStore } from 'pinia'
 import { productApi } from '@/features/products/api/productApi'
 import { useAuthStore } from '@/stores/auth'
 import { useConfirmStore } from '@/stores/confirmStore'
+import { useSystemOptionsStore } from '@/stores/systemOptionsStore'
+import { formatCurrency as formatConfiguredCurrency, parseAmount } from '@/utils/currencyHelper'
 
 const DEFAULT_PER_PAGE = 10
 const LOW_STOCK_THRESHOLD = 10
@@ -11,7 +13,6 @@ const emptyForm = () => ({
   name: '',
   description: '',
   unit_price: '',
-  currency: 'USD',
   stock_quantity: '0',
   is_active: true,
 })
@@ -19,6 +20,7 @@ const emptyForm = () => ({
 export const useProductStore = defineStore('products', () => {
   const auth = useAuthStore()
   const confirmation = useConfirmStore()
+  const systemOptions = useSystemOptionsStore()
   const canManageProducts = computed(() => auth.hasPermission('can-manage-products'))
   const canAdjustInventory = computed(() => auth.hasPermission('can-adjust-inventory'))
   const products = ref([])
@@ -38,11 +40,8 @@ export const useProductStore = defineStore('products', () => {
   const detailError = ref('')
   const notice = ref('')
   const lowStockThreshold = LOW_STOCK_THRESHOLD
-  const statusOptions = [
-    { label: 'All statuses', value: null },
-    { label: 'Active', value: true },
-    { label: 'Inactive', value: false },
-  ]
+  const currencyCode = computed(() => productDetail.value?.currency || systemOptions.currency.code)
+  const statusOptions = computed(() => systemOptions.entityStatusOptions)
   const stockStatusOptions = [
     { label: 'All stock levels', value: null },
     { label: `Low stock (≤ ${LOW_STOCK_THRESHOLD})`, value: 'low_stock' },
@@ -95,7 +94,7 @@ export const useProductStore = defineStore('products', () => {
   }
 
   async function initialize(editProductId = null) {
-    await fetchProducts(1)
+    await Promise.all([systemOptions.fetchOptions(), fetchProducts(1)])
     if (!editProductId) return
     const product = await fetchProductDetail(editProductId)
     if (product && canManageProducts.value) openEditForm(product)
@@ -107,7 +106,6 @@ export const useProductStore = defineStore('products', () => {
       name: product?.name || '',
       description: product?.description || '',
       unit_price: product?.unit_price ?? '',
-      currency: product?.currency || 'USD',
       stock_quantity: product?.stock_quantity ?? '0',
       is_active: product?.is_active ?? true,
     }
@@ -186,23 +184,15 @@ export const useProductStore = defineStore('products', () => {
   }
 
   function validateForm() {
-    if (!formData.value.sku.trim()) {
-      error.value = 'Enter a product SKU.'
-      return false
-    }
     if (!formData.value.name.trim()) {
       error.value = 'Enter the product name.'
       return false
     }
-    if (!Number.isFinite(Number(formData.value.unit_price)) || Number(formData.value.unit_price) < 0) {
+    if (!Number.isFinite(parseAmount(formData.value.unit_price)) || parseAmount(formData.value.unit_price) < 0) {
       error.value = 'Enter a valid price.'
       return false
     }
-    if (!/^[A-Za-z]{3}$/.test(formData.value.currency.trim())) {
-      error.value = 'Enter a three-letter currency code.'
-      return false
-    }
-    if (!Number.isFinite(Number(formData.value.stock_quantity)) || Number(formData.value.stock_quantity) < 0) {
+    if (!Number.isFinite(parseAmount(formData.value.stock_quantity)) || parseAmount(formData.value.stock_quantity) < 0) {
       error.value = 'Enter a valid stock quantity.'
       return false
     }
@@ -223,12 +213,11 @@ export const useProductStore = defineStore('products', () => {
 
     saving.value = true
     const payload = {
-      sku: formData.value.sku.trim(),
       name: formData.value.name.trim(),
       description: formData.value.description.trim() || null,
       unit_price: Number(formData.value.unit_price).toFixed(2),
-      currency: formData.value.currency.trim().toUpperCase(),
       is_active: formData.value.is_active,
+      stock_quantity: Number(formData.value.stock_quantity).toFixed(3),
     }
 
     try {
@@ -257,7 +246,6 @@ export const useProductStore = defineStore('products', () => {
       } else {
         response = await productApi.create(auth.token, {
           ...payload,
-          stock_quantity: Number(formData.value.stock_quantity).toFixed(3),
         })
         notice.value = response.message
       }
@@ -329,12 +317,12 @@ export const useProductStore = defineStore('products', () => {
     })
   }
 
-  function formatCurrency(amount, currency = 'USD') {
-    try {
-      return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(Number(amount || 0))
-    } catch {
-      return `${currency} ${Number(amount || 0).toFixed(2)}`
-    }
+  function formatCurrency(amount, product = null) {
+    return formatConfiguredCurrency(amount, {
+      currency: product?.currency || productDetail.value?.currency || systemOptions.currency.code,
+      symbol: product?.currency_symbol || productDetail.value?.currency_symbol || systemOptions.currency.symbol,
+      locale: product?.locale || productDetail.value?.locale || systemOptions.currency.locale,
+    })
   }
 
   function formatDate(value) {
@@ -359,7 +347,7 @@ export const useProductStore = defineStore('products', () => {
   return {
     products, selectedProduct, productDetail, filters, pagination, rightPaneMode, formMode, formData,
     loading, detailLoading, saving, statusUpdatingIds, error, listError, detailError, notice,
-    canManageProducts, canAdjustInventory, lowStockThreshold, statusOptions, stockStatusOptions,
+    canManageProducts, canAdjustInventory, lowStockThreshold, currencyCode, statusOptions, stockStatusOptions,
     fetchProducts, fetchProductDetail, initialize, openCreateForm, openEditForm, openProductDetail,
     closeRightPane, setSorting, changePage, applyFilters, resetFilters, selectProductRow,
     saveProduct, toggleProductStatus, deleteProduct, formatCurrency, formatDate, stockStatus, stockSeverity,

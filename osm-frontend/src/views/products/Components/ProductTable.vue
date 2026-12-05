@@ -84,7 +84,7 @@ useStoreToasts(store, [{ key: 'listError', summary: 'Products could not be loade
         <Column field="unit_price" header="Price" sortable style="min-width: 8rem">
           <template #body="{ data: product }">
             <span class="text-sm font-medium text-surface-700 dark:text-surface-200">
-              {{ store.formatCurrency(product.unit_price, product.currency || 'USD') }}
+              {{ store.formatCurrency(product.unit_price) }}
             </span>
           </template>
         </Column>

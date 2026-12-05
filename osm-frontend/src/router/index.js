@@ -4,9 +4,10 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/login', name: 'login', component: () => import('@/views/LoginView.vue'), meta: { guestOnly: true } },
-    { path: '/', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { requiresAuth: true } },
+    { path: '/', name: 'dashboard', component: () => import('@/views/dashboard/OverviewView.vue'), meta: { requiresAuth: true } },
     { path: '/users', name: 'users', component: () => import('@/views/users/UserListView.vue'), meta: { requiresAuth: true, permission: 'can-manage-users' } },
     { path: '/users/:id', name: 'user-detail', component: () => import('@/views/users/UserDetailView.vue'), meta: { requiresAuth: true, permission: 'can-manage-users' } },
+    { path: '/roles', name: 'roles', component: () => import('@/views/roles/RoleListView.vue'), meta: { requiresAuth: true, permission: 'can-manage-roles' } },
     { path: '/customers', name: 'customers', component: () => import('@/views/customers/CustomerListView.vue'), meta: { requiresAuth: true, permission: 'can-view-orders' } },
     { path: '/customers/:id', name: 'customer-detail', component: () => import('@/views/customers/CustomerDetailView.vue'), meta: { requiresAuth: true, permission: 'can-view-orders' } },
     { path: '/products', name: 'products', component: () => import('@/views/products/ProductListView.vue'), meta: { requiresAuth: true, permission: 'can-view-orders' } },
@@ -15,6 +16,8 @@ const router = createRouter({
     { path: '/orders/create', name: 'order-create', component: () => import('@/views/orders/OrderFormView.vue'), meta: { requiresAuth: true, permission: 'can-create-orders' } },
     { path: '/orders/:id/edit', name: 'order-edit', component: () => import('@/views/orders/OrderFormView.vue'), meta: { requiresAuth: true, permission: 'can-update-orders' } },
     { path: '/orders/:id', name: 'order-detail', component: () => import('@/views/orders/OrderDetailView.vue'), meta: { requiresAuth: true, permission: 'can-view-orders' } },
+    { path: '/notifications', name: 'notifications', component: () => import('@/views/notifications/NotificationListView.vue'), meta: { requiresAuth: true } },
+    { path: '/audit-logs', name: 'audit-logs', component: () => import('@/views/audit-logs/AuditLogListView.vue'), meta: { requiresAuth: true, permission: 'can-view-audit-logs' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

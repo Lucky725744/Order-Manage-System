@@ -8,6 +8,7 @@ import Avatar from 'primevue/avatar'
 import Button from 'primevue/button'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
+import DatePicker from 'primevue/datepicker'
 import Dialog from 'primevue/dialog'
 import FloatLabel from 'primevue/floatlabel'
 import InputText from 'primevue/inputtext'
@@ -37,6 +38,7 @@ const uiComponents = {
   Button,
   Column,
   DataTable,
+  DatePicker,
   Dialog,
   Dropdown: Select,
   FloatLabel,

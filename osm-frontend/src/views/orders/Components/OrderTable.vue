@@ -67,16 +67,16 @@ const store = useOrderStore()
           </template>
         </Column>
         <Column field="status" header="Status" sortable style="min-width: 8rem">
-          <template #body="{ data: order }"><Tag :value="order.status" :severity="store.statusSeverity(order.status)" /></template>
+          <template #body="{ data: order }"><Tag :value="store.statusMeta(order.status).label" :severity="store.statusMeta(order.status).severity" /></template>
         </Column>
         <Column field="priority" header="Priority" sortable style="min-width: 7rem">
-          <template #body="{ data: order }"><Tag :value="order.priority" :severity="store.prioritySeverity(order.priority)" /></template>
+          <template #body="{ data: order }"><Tag :value="store.priorityMeta(order.priority).label" :severity="store.priorityMeta(order.priority).severity" /></template>
         </Column>
         <Column header="Assigned to" style="min-width: 10rem">
           <template #body="{ data: order }"><span class="text-sm text-surface-600 dark:text-surface-300">{{ order.assignedTo?.name || 'Unassigned' }}</span></template>
         </Column>
         <Column field="total_amount" header="Total" sortable style="min-width: 8rem">
-          <template #body="{ data: order }"><span class="font-medium text-surface-800 dark:text-surface-200">{{ store.formatCurrency(order.total_amount, order.currency || 'USD') }}</span></template>
+          <template #body="{ data: order }"><span class="font-medium text-surface-800 dark:text-surface-200">{{ store.formatCurrency(order.total_amount) }}</span></template>
         </Column>
         <Column field="order_date" header="Order date" sortable style="min-width: 10rem">
           <template #body="{ data: order }"><span class="text-sm text-surface-500">{{ store.formatDate(order.order_date, true) }}</span></template>

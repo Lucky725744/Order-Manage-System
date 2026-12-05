@@ -21,6 +21,10 @@ const auth = useAuthStore()
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1.5A5.5 5.5 0 018.5 13h1a5.5 5.5 0 015.5 5.5V20zM17 8h4m-2-2v4m-1.5 4.3a5.5 5.5 0 013.5 5.2V20"/></svg>
         <span>Users</span>
       </RouterLink>
+      <RouterLink v-if="auth.hasPermission('can-manage-roles')" class="nav-link" :class="{ active: route.name === 'roles' }" to="/roles">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>Roles &amp; permissions</span>
+      </RouterLink>
       <RouterLink v-if="auth.hasPermission('can-view-orders')" class="nav-link" :class="{ active: ['customers', 'customer-detail'].includes(route.name) }" to="/customers">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1.5A5.5 5.5 0 018.5 13h1a5.5 5.5 0 015.5 5.5V20zM17 8h4m-2-2v4m-1.5 4.3a5.5 5.5 0 013.5 5.2V20"/></svg>
         <span>Customers</span>
@@ -32,6 +36,14 @@ const auth = useAuthStore()
       <RouterLink v-if="auth.hasPermission('can-view-orders')" class="nav-link" :class="{ active: ['orders', 'order-create', 'order-edit', 'order-detail'].includes(route.name) }" to="/orders">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/><path d="M8 2v4m8-4v4"/></svg>
         <span>Orders</span>
+      </RouterLink>
+      <RouterLink class="nav-link" :class="{ active: route.name === 'notifications' }" to="/notifications">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+        <span>Notifications</span>
+      </RouterLink>
+      <RouterLink v-if="auth.hasPermission('can-view-audit-logs')" class="nav-link" :class="{ active: route.name === 'audit-logs' }" to="/audit-logs">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/><path d="M7 2v4m10-4v4"/></svg>
+        <span>Audit logs</span>
       </RouterLink>
     </nav>
     <div class="sidebar-bottom">

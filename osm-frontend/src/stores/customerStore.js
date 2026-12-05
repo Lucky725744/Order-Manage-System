@@ -3,6 +3,8 @@ import { defineStore } from 'pinia'
 import { customerApi } from '@/features/customers/api/customerApi'
 import { useAuthStore } from '@/stores/auth'
 import { useConfirmStore } from '@/stores/confirmStore'
+import { useSystemOptionsStore } from '@/stores/systemOptionsStore'
+import { formatCurrency as formatConfiguredCurrency } from '@/utils/currencyHelper'
 
 const DEFAULT_PER_PAGE = 10
 const emptyForm = () => ({
@@ -17,6 +19,7 @@ const emptyForm = () => ({
 export const useCustomerStore = defineStore('customers', () => {
   const auth = useAuthStore()
   const confirmation = useConfirmStore()
+  const systemOptions = useSystemOptionsStore()
   const canManageCustomers = computed(() => auth.hasPermission('can-manage-customers'))
   const customers = ref([])
   const customerDetail = ref(null)
@@ -34,11 +37,7 @@ export const useCustomerStore = defineStore('customers', () => {
   const listError = ref('')
   const detailError = ref('')
   const notice = ref('')
-  const statusOptions = [
-    { label: 'All statuses', value: null },
-    { label: 'Active', value: true },
-    { label: 'Inactive', value: false },
-  ]
+  const statusOptions = computed(() => systemOptions.entityStatusOptions)
 
   async function fetchCustomers(page = pagination.value.currentPage) {
     loading.value = true
@@ -87,7 +86,7 @@ export const useCustomerStore = defineStore('customers', () => {
   }
 
   async function initialize(editCustomerId = null) {
-    await fetchCustomers(1)
+    await Promise.all([systemOptions.fetchOptions(), fetchCustomers(1)])
     if (!editCustomerId) return
     const customer = await fetchCustomerDetail(editCustomerId)
     if (customer && canManageCustomers.value) openEditForm(customer)
@@ -289,18 +288,18 @@ export const useCustomerStore = defineStore('customers', () => {
       : { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
   }
 
-  function formatCurrency(amount, currency = 'USD') {
-    try {
-      return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(Number(amount || 0))
-    } catch {
-      return `${currency} ${Number(amount || 0).toFixed(2)}`
-    }
+  function formatCurrency(amount, customer = null) {
+    return formatConfiguredCurrency(amount, {
+      currency: customer?.currency || customerDetail.value?.currency || systemOptions.currency.code,
+      symbol: customer?.currency_symbol || customerDetail.value?.currency_symbol || systemOptions.currency.symbol,
+      locale: customer?.locale || customerDetail.value?.locale || systemOptions.currency.locale,
+    })
   }
 
   function formatOrderValue(customer) {
     const totals = customer?.order_value_by_currency || []
-    if (totals.length) return totals.map((item) => formatCurrency(item.total, item.currency)).join(' · ')
-    return formatCurrency(customer?.total_order_value)
+    if (totals.length) return formatCurrency(totals.reduce((sum, item) => sum + Number(item.total || 0), 0), customer)
+    return formatCurrency(customer?.total_order_value, customer)
   }
 
   function formatAddress(address) {

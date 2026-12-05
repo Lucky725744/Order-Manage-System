@@ -28,10 +28,10 @@ const store = useProductStore()
         <InputText id="product-name" v-model.trim="store.formData.name" class="w-full" maxlength="255" required />
         <label for="product-name">Product name</label>
       </FloatLabel>
-      <FloatLabel variant="on" class="w-full">
-        <InputText id="product-sku" v-model.trim="store.formData.sku" class="w-full" maxlength="255" required />
-        <label for="product-sku">SKU</label>
-      </FloatLabel>
+      <div class="w-full rounded-lg border border-surface-200 px-3 py-2.5 dark:border-surface-700">
+        <p class="text-xs font-medium text-surface-500">SKU</p>
+        <p class="mt-1 font-mono text-sm text-surface-800 dark:text-slate-200">{{ store.formMode === 'edit' ? store.formData.sku : 'Generated automatically when saved' }}</p>
+      </div>
       <FloatLabel variant="on" class="w-full sm:col-span-2">
         <Textarea id="product-description" v-model.trim="store.formData.description" class="w-full" rows="3" auto-resize />
         <label for="product-description">Description</label>
@@ -39,10 +39,6 @@ const store = useProductStore()
       <FloatLabel variant="on" class="w-full">
         <InputText id="product-price" v-model="store.formData.unit_price" class="w-full" type="number" min="0" step="0.01" required />
         <label for="product-price">Unit price</label>
-      </FloatLabel>
-      <FloatLabel variant="on" class="w-full">
-        <InputText id="product-currency" v-model.trim="store.formData.currency" class="w-full" maxlength="3" required />
-        <label for="product-currency">Currency code</label>
       </FloatLabel>
       <FloatLabel variant="on" class="w-full">
         <InputText
