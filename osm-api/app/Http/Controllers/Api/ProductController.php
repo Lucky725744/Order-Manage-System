@@ -6,11 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Services\AuditLogService;
 use App\Services\InventoryService;
+use App\Services\SystemOptionsService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Str;
 
 class ProductController extends Controller
@@ -18,6 +18,7 @@ class ProductController extends Controller
     public function __construct(
         private readonly AuditLogService $auditLogService,
         private readonly InventoryService $inventoryService,
+        private readonly SystemOptionsService $systemOptionsService,
     ) {}
 
     public function index(Request $request)
@@ -48,6 +49,7 @@ class ProductController extends Controller
     public function store(Request $request)
     {
         $data = $this->validateProduct($request);
+        $data['currency'] = $this->systemOptionsService->currencyCode();
         $data['created_by'] = $data['updated_by'] = auth()->id();
         $initialStock = (int) round((float) ($data['stock_quantity'] ?? 0) * 1000);
         $product = DB::transaction(function () use ($data, $initialStock) {
@@ -69,8 +71,9 @@ class ProductController extends Controller
 
     public function update(Request $request, Product $product)
     {
-        $data = $this->validateProduct($request);
+        $data = $this->validateProduct($request, true);
         unset($data['stock_quantity']);
+        $data['currency'] = $this->systemOptionsService->currencyCode();
         $data['updated_by'] = auth()->id();
         $product = DB::transaction(function () use ($product, $data) {
             $before = $product->only(['sku', 'name', 'unit_price', 'currency', 'stock_quantity', 'is_active']);
@@ -97,13 +100,22 @@ class ProductController extends Controller
         return ApiResponse::success(null, 'Product deactivated successfully');
     }
 
-    private function validateProduct(Request $request): array
+    private function validateProduct(Request $request, bool $isUpdate = false): array
     {
+        if ($isUpdate) {
+            return $this->validateRequest($request, [
+                'name' => ['sometimes', 'required', 'string', 'max:255'],
+                'description' => ['sometimes', 'nullable', 'string'],
+                'unit_price' => ['sometimes', 'required', 'numeric', 'min:0'],
+                'is_active' => ['sometimes', 'required', 'boolean'],
+                'stock_quantity' => ['sometimes', 'numeric', 'decimal:0,3', 'min:0'],
+            ]);
+        }
+
         return $this->validateRequest($request, [
             'name' => ['required', 'string', 'max:255'],
             'description' => ['present', 'nullable', 'string'],
             'unit_price' => ['required', 'numeric', 'min:0'],
-            'currency' => ['required', 'string', 'size:3'],
             'is_active' => ['required', 'boolean'],
             'stock_quantity' => ['required', 'numeric', 'decimal:0,3', 'min:0'],
         ]);

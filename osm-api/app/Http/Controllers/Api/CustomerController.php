@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Services\AuditLogService;
+use App\Services\SystemOptionsService;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -13,7 +14,10 @@ use Illuminate\Validation\Rule;
 
 class CustomerController extends Controller
 {
-    public function __construct(private readonly AuditLogService $auditLogService) {}
+    public function __construct(
+        private readonly AuditLogService $auditLogService,
+        private readonly SystemOptionsService $systemOptionsService,
+    ) {}
 
     public function index(Request $request)
     {
@@ -69,12 +73,16 @@ class CustomerController extends Controller
             'orders as completed_orders_count' => fn (Builder $query) => $query->where('status', 'completed'),
             'orders as cancelled_orders_count' => fn (Builder $query) => $query->where('status', 'cancelled'),
         ])->loadSum('orders', 'total_amount')->load(['orders' => fn ($query) => $query->latest()->limit(10)]);
-        $customer->setAttribute('total_order_value', $customer->orders_sum_total_amount ?? '0.00');
-        $customer->setAttribute('order_value_by_currency', $customer->orders()
-            ->select('currency')
-            ->selectRaw('SUM(total_amount) as total')
-            ->groupBy('currency')
-            ->get());
+        $currency = $this->systemOptionsService->currencyCode();
+        $totalOrderValue = $customer->orders_sum_total_amount ?? '0.00';
+        $customer->setAttribute('currency', $currency);
+        $customer->setAttribute('currency_symbol', $this->systemOptionsService->currencySymbol());
+        $customer->setAttribute('locale', $this->systemOptionsService->locale());
+        $customer->setAttribute('total_order_value', $totalOrderValue);
+        $customer->setAttribute('order_value_by_currency', [[
+            'currency' => $currency,
+            'total' => $totalOrderValue,
+        ]]);
 
         return ApiResponse::success($customer, 'Customer retrieved successfully');
     }

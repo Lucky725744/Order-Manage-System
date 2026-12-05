@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\InventoryMovementController;
+use App\Http\Controllers\Api\MetaController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\OrderNoteController;
 use App\Http\Controllers\Api\NotificationController;
@@ -19,6 +20,7 @@ Route::post('login', [AuthController::class, 'login'])->middleware('throttle:5,1
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('me', [AuthController::class, 'me']);
+    Route::get('meta/options', MetaController::class);
     Route::get('dashboard', DashboardController::class)->middleware('can:can-view-orders');
     Route::get('notifications', [NotificationController::class, 'index']);
     Route::patch('notifications/read-all', [NotificationController::class, 'markAllRead']);
@@ -41,6 +43,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('products/{product}', [ProductController::class, 'destroy'])->middleware('can:can-manage-products');
 
     Route::get('orders', [OrderController::class, 'index'])->middleware('can:can-view-orders');
+    Route::get('orders/statuses', [OrderController::class, 'statuses'])->middleware('can:can-view-orders');
     Route::get('orders/assignees', [OrderController::class, 'assignees'])->middleware('can:can-view-orders');
     Route::post('orders', [OrderController::class, 'store'])->middleware('can:can-create-orders');
     Route::get('orders/{order}', [OrderController::class, 'show'])->middleware('can:can-view-orders');
