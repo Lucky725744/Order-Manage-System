@@ -62,6 +62,15 @@ export const orderApi = {
     return apiRequest(`orders/${orderId}/notes?per_page=100`, { token })
   },
 
+  auditLogs(token, orderId) {
+    const query = new URLSearchParams({
+      subject_type: 'App\\Models\\Order',
+      subject_id: String(orderId),
+      per_page: '100',
+    })
+    return apiRequest(`audit-logs?${query}`, { token })
+  },
+
   addNote(token, orderId, body) {
     return apiRequest(`orders/${orderId}/notes`, { token, method: 'POST', body: JSON.stringify({ body }) })
   },
