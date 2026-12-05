@@ -1,5 +1,6 @@
 <script setup>
 import { useUserStore } from '@/stores/userStore'
+import { getStatusMeta } from '@/utils/statusHelper'
 
 defineProps({
   user: { type: Object, default: null },
@@ -26,7 +27,7 @@ const store = useUserStore()
       <div class="flex flex-col gap-4 border-b border-surface-200 p-5 dark:border-surface-700 sm:flex-row sm:items-center">
         <Avatar :label="user.name.slice(0, 1).toUpperCase()" size="xlarge" shape="circle" />
         <div class="min-w-0 flex-1"><h3 class="truncate text-lg font-semibold text-surface-900 dark:text-surface-100">{{ user.name }}</h3><p class="mt-1 break-all text-sm text-surface-500">{{ user.email }}</p></div>
-        <Tag :value="user.is_active ? 'Active' : 'Inactive'" :severity="user.is_active ? 'success' : 'secondary'" />
+        <Tag :value="getStatusMeta('entity', user.is_active).label" :severity="getStatusMeta('entity', user.is_active).severity" />
       </div>
       <dl class="grid grid-cols-1 gap-5 p-5">
         <div><dt class="text-xs font-medium uppercase tracking-wide text-surface-500">Roles</dt><dd class="mt-2 flex flex-wrap gap-2"><Tag v-for="role in user.roles" :key="role.id" :value="role.name" severity="secondary" /><span v-if="!user.roles?.length" class="text-sm text-surface-600 dark:text-surface-300">No role assigned</span></dd></div>

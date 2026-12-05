@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppShell from '@/components/layout/AppShell.vue'
 import { useOrderStore } from '@/stores/orderStore'
@@ -8,14 +8,19 @@ import OrderWizardForm from './Components/OrderWizardForm.vue'
 
 const route = useRoute()
 const store = useOrderStore()
-const mode = route.name === 'order-edit' ? 'edit' : 'create'
+const mode = computed(() => route.name === 'order-edit' ? 'edit' : 'create')
 
-onMounted(async () => {
-  await store.initializeForm(mode, route.params.id || null)
-  if (mode === 'edit' && store.currentOrder && !store.canEditOrder()) {
-    showToast({ severity: 'warn', summary: 'Order cannot be edited', detail: 'Only draft and pending orders can be edited.' })
-  }
-})
+watch(
+  () => [route.name, route.params.id],
+  async ([routeName, orderId]) => {
+    const formMode = routeName === 'order-edit' ? 'edit' : 'create'
+    await store.initializeForm(formMode, orderId || null)
+    if (formMode === 'edit' && store.currentOrder && !store.canEditOrder()) {
+      showToast({ severity: 'warn', summary: 'Order cannot be edited', detail: 'Only draft and pending orders can be edited.' })
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>

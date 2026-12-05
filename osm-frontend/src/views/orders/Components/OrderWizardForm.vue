@@ -64,7 +64,7 @@ async function submitOrder() {
 
       <section v-else-if="store.wizardStep === 1" class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div><h3 class="font-semibold text-surface-900 dark:text-slate-100">Order items</h3><p class="mt-1 text-xs text-surface-500">Products in a single order must share a currency.</p></div>
+          <div><h3 class="font-semibold text-surface-900 dark:text-slate-100">Order items</h3><p class="mt-1 text-xs text-surface-500">Prices are shown in {{ store.currencyCode }}.</p></div>
           <Button v-if="store.formMode === 'create'" label="Add product" size="small" severity="secondary" outlined @click="store.addLineItem" />
         </div>
 
@@ -75,16 +75,16 @@ async function submitOrder() {
               <label :for="`order-product-${index}`">Product</label>
             </FloatLabel>
             <FloatLabel variant="on" class="w-full">
-              <InputText :id="`order-quantity-${index}`" :model-value="item.quantity" class="w-full" type="number" min="0.001" step="0.001" @update:model-value="store.setLineQuantity(index, $event)" />
+              <InputText :id="`order-quantity-${index}`" :model-value="item.quantity" class="w-full" type="number" min="1" step="1" @update:model-value="store.setLineQuantity(index, $event)" />
               <label :for="`order-quantity-${index}`">Quantity</label>
             </FloatLabel>
             <div class="rounded-md bg-surface-50 px-3 py-2 dark:bg-surface-800">
               <p class="text-[10px] uppercase text-surface-500">Unit price</p>
-              <p class="mt-1 text-sm font-medium text-surface-800 dark:text-slate-100">{{ store.formatCurrency(store.lineItems[index]?.unitPrice, store.lineItems[index]?.currency) }}</p>
+              <p class="mt-1 text-sm font-medium text-surface-800 dark:text-slate-100">{{ store.formatCurrency(store.lineItems[index]?.unitPrice) }}</p>
             </div>
             <div class="rounded-md bg-surface-50 px-3 py-2 dark:bg-surface-800">
               <p class="text-[10px] uppercase text-surface-500">Line total</p>
-              <p class="mt-1 text-sm font-semibold text-surface-800 dark:text-slate-100">{{ store.formatCurrency(store.lineItems[index]?.lineTotal, store.lineItems[index]?.currency) }}</p>
+              <p class="mt-1 text-sm font-semibold text-surface-800 dark:text-slate-100">{{ store.formatCurrency(store.lineItems[index]?.lineTotal) }}</p>
             </div>
             <Button label="Remove" severity="danger" text size="small" :disabled="store.formData.items.length === 1" @click="store.removeLineItem(index)" />
           </div>
@@ -101,10 +101,10 @@ async function submitOrder() {
           <p class="text-xs leading-5 text-surface-500">Unit prices are loaded from the selected products. Tax is currently calculated as zero by the order API.</p>
         </div>
         <dl class="space-y-3 rounded-lg bg-surface-50 p-4 dark:bg-surface-800">
-          <div class="flex justify-between gap-3 text-sm"><dt class="text-surface-500">Subtotal</dt><dd class="font-medium">{{ store.formatCurrency(store.subtotal, store.formData.currency || store.lineItems[0]?.currency || 'USD') }}</dd></div>
-          <div class="flex justify-between gap-3 text-sm"><dt class="text-surface-500">Discount</dt><dd class="font-medium">−{{ store.formatCurrency(store.discountTotal, store.formData.currency || store.lineItems[0]?.currency || 'USD') }}</dd></div>
-          <div class="flex justify-between gap-3 text-sm"><dt class="text-surface-500">Tax</dt><dd class="font-medium">{{ store.formatCurrency(store.taxTotal, store.formData.currency || store.lineItems[0]?.currency || 'USD') }}</dd></div>
-          <div class="flex justify-between gap-3 border-t border-surface-200 pt-3 text-base dark:border-surface-700"><dt class="font-semibold">Grand total</dt><dd class="font-semibold">{{ store.formatCurrency(store.grandTotal, store.formData.currency || store.lineItems[0]?.currency || 'USD') }}</dd></div>
+          <div class="flex justify-between gap-3 text-sm"><dt class="text-surface-500">Subtotal</dt><dd class="font-medium">{{ store.formatCurrency(store.subtotal) }}</dd></div>
+          <div class="flex justify-between gap-3 text-sm"><dt class="text-surface-500">Discount</dt><dd class="font-medium">−{{ store.formatCurrency(store.discountTotal) }}</dd></div>
+          <div class="flex justify-between gap-3 text-sm"><dt class="text-surface-500">Tax</dt><dd class="font-medium">{{ store.formatCurrency(store.taxTotal) }}</dd></div>
+          <div class="flex justify-between gap-3 border-t border-surface-200 pt-3 text-base dark:border-surface-700"><dt class="font-semibold">Grand total</dt><dd class="font-semibold">{{ store.formatCurrency(store.grandTotal) }}</dd></div>
         </dl>
       </section>
 
@@ -118,7 +118,7 @@ async function submitOrder() {
           <label for="order-priority">Priority</label>
         </FloatLabel>
         <FloatLabel variant="on" class="w-full">
-          <InputText id="order-date" v-model="store.formData.order_date" type="date" class="w-full" />
+          <DatePicker input-id="order-date" v-model="store.formData.order_date" date-format="yy-mm-dd" update-model-type="string" show-icon icon-display="input" class="w-full" input-class="w-full" />
           <label for="order-date">Order date</label>
         </FloatLabel>
         <FloatLabel v-if="store.formMode === 'create' && store.canAddNotes" variant="on" class="w-full sm:col-span-2">
@@ -134,18 +134,18 @@ async function submitOrder() {
         <div class="overflow-x-auto rounded-lg border border-surface-200 dark:border-surface-700">
           <table class="w-full min-w-[35rem] text-left text-sm">
             <thead class="bg-surface-50 text-xs uppercase text-surface-500 dark:bg-surface-800"><tr><th class="px-3 py-3">Product</th><th class="px-3 py-3">SKU</th><th class="px-3 py-3 text-right">Qty</th><th class="px-3 py-3 text-right">Unit price</th><th class="px-3 py-3 text-right">Line total</th></tr></thead>
-            <tbody><tr v-for="(item, index) in store.lineItems" :key="index" class="border-t border-surface-100 dark:border-surface-800"><td class="px-3 py-3 font-medium">{{ item.name }}</td><td class="px-3 py-3 font-mono text-xs">{{ item.sku }}</td><td class="px-3 py-3 text-right">{{ item.quantity }}</td><td class="px-3 py-3 text-right">{{ store.formatCurrency(item.unitPrice, item.currency) }}</td><td class="px-3 py-3 text-right">{{ store.formatCurrency(item.lineTotal, item.currency) }}</td></tr></tbody>
+            <tbody><tr v-for="(item, index) in store.lineItems" :key="index" class="border-t border-surface-100 dark:border-surface-800"><td class="px-3 py-3 font-medium">{{ item.name }}</td><td class="px-3 py-3 font-mono text-xs">{{ item.sku }}</td><td class="px-3 py-3 text-right">{{ item.quantity }}</td><td class="px-3 py-3 text-right">{{ store.formatCurrency(item.unitPrice) }}</td><td class="px-3 py-3 text-right">{{ store.formatCurrency(item.lineTotal) }}</td></tr></tbody>
           </table>
         </div>
         <dl class="grid grid-cols-1 gap-4 rounded-lg bg-surface-50 p-4 text-sm dark:bg-surface-800 sm:grid-cols-2">
           <div><dt class="text-xs text-surface-500">Order number</dt><dd class="mt-1 font-medium">{{ store.currentOrder?.order_number || 'Assigned after creation' }}</dd></div>
           <div><dt class="text-xs text-surface-500">Customer</dt><dd class="mt-1 font-medium">{{ store.customerNameById(store.formData.customer_id) }}</dd></div>
-          <div><dt class="text-xs text-surface-500">Priority</dt><dd class="mt-1 font-medium capitalize">{{ store.formData.priority }}</dd></div>
+          <div><dt class="text-xs text-surface-500">Priority</dt><dd class="mt-1 font-medium">{{ store.priorityMeta(store.formData.priority).label }}</dd></div>
           <div><dt class="text-xs text-surface-500">Order date</dt><dd class="mt-1 font-medium">{{ store.formData.order_date }}</dd></div>
           <div><dt class="text-xs text-surface-500">Items</dt><dd class="mt-1 font-medium">{{ store.formData.items.length }}</dd></div>
           <div><dt class="text-xs text-surface-500">Assigned to</dt><dd class="mt-1 font-medium">{{ store.assigneeNameById(store.formData.assigned_to) }}</dd></div>
         </dl>
-        <div class="flex justify-between gap-3 rounded-lg border border-surface-200 p-4 dark:border-surface-700"><span class="font-semibold">Grand total</span><span class="font-semibold">{{ store.formatCurrency(store.grandTotal, store.formData.currency || store.lineItems[0]?.currency || 'USD') }}</span></div>
+        <div class="flex justify-between gap-3 rounded-lg border border-surface-200 p-4 dark:border-surface-700"><span class="font-semibold">Grand total</span><span class="font-semibold">{{ store.formatCurrency(store.grandTotal) }}</span></div>
       </section>
 
       <footer class="flex flex-col-reverse justify-between gap-3 border-t border-surface-200 pt-4 dark:border-surface-700 sm:flex-row">

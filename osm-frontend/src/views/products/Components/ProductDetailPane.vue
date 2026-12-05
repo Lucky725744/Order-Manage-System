@@ -1,5 +1,6 @@
 <script setup>
 import { useProductStore } from '@/stores/productStore'
+import { getStatusMeta } from '@/utils/statusHelper'
 
 const store = useProductStore()
 </script>
@@ -34,13 +35,13 @@ const store = useProductStore()
           <h3 class="mt-1 break-words text-lg font-semibold text-surface-900 dark:text-surface-100">{{ store.productDetail.name }}</h3>
           <p class="mt-2 whitespace-pre-line text-sm leading-6 text-surface-600 dark:text-surface-300">{{ store.productDetail.description || 'No description provided.' }}</p>
         </div>
-        <Tag :value="store.productDetail.is_active ? 'Active' : 'Inactive'" :severity="store.productDetail.is_active ? 'success' : 'secondary'" />
+        <Tag :value="getStatusMeta('entity', store.productDetail.is_active).label" :severity="getStatusMeta('entity', store.productDetail.is_active).severity" />
       </div>
 
       <dl class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-2 sm:p-5">
         <div class="rounded-lg border border-surface-200 p-3 dark:border-surface-700">
           <dt class="text-xs text-surface-500">Unit price</dt>
-          <dd class="mt-2 text-lg font-semibold text-surface-900 dark:text-surface-100">{{ store.formatCurrency(store.productDetail.unit_price, store.productDetail.currency || 'USD') }}</dd>
+          <dd class="mt-2 text-lg font-semibold text-surface-900 dark:text-surface-100">{{ store.formatCurrency(store.productDetail.unit_price) }}</dd>
         </div>
         <div class="rounded-lg border border-surface-200 p-3 dark:border-surface-700">
           <dt class="text-xs text-surface-500">Stock quantity</dt>
@@ -53,7 +54,7 @@ const store = useProductStore()
 
       <dl class="grid grid-cols-1 gap-4 border-t border-surface-200 p-4 text-sm dark:border-surface-700 sm:grid-cols-2 sm:p-5">
         <div><dt class="text-xs font-medium uppercase tracking-wide text-surface-500">Product ID</dt><dd class="mt-1 text-surface-800 dark:text-surface-200">{{ store.productDetail.id }}</dd></div>
-        <div><dt class="text-xs font-medium uppercase tracking-wide text-surface-500">Currency</dt><dd class="mt-1 text-surface-800 dark:text-surface-200">{{ store.productDetail.currency || 'USD' }}</dd></div>
+        <div><dt class="text-xs font-medium uppercase tracking-wide text-surface-500">Currency</dt><dd class="mt-1 text-surface-800 dark:text-surface-200">{{ store.productDetail.currency || store.currencyCode }}</dd></div>
         <div><dt class="text-xs font-medium uppercase tracking-wide text-surface-500">Created</dt><dd class="mt-1 text-surface-800 dark:text-surface-200">{{ store.formatDate(store.productDetail.created_at) }}</dd></div>
         <div><dt class="text-xs font-medium uppercase tracking-wide text-surface-500">Last updated</dt><dd class="mt-1 text-surface-800 dark:text-surface-200">{{ store.formatDate(store.productDetail.updated_at) }}</dd></div>
       </dl>
