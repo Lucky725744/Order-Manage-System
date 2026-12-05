@@ -21,7 +21,7 @@ class PermissionController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate([
+        $data = $this->validateRequest($request, [
             'name' => ['required', 'string', 'max:255', 'unique:permissions,name'],
             'description' => ['nullable', 'string'],
         ]);
@@ -43,7 +43,7 @@ class PermissionController extends Controller
 
     public function update(Request $request, Permission $permission)
     {
-        $data = $request->validate([
+        $data = $this->validateRequest($request, [
             'name' => ['sometimes', 'required', 'string', 'max:255', Rule::unique('permissions', 'name')->ignore($permission->id)],
             'description' => ['sometimes', 'nullable', 'string'],
         ]);

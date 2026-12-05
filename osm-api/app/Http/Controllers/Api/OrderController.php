@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\User;
 use App\Services\OrderService;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,7 +17,7 @@ class OrderController extends Controller
 
     public function index(Request $request)
     {
-        $request->validate([
+        $this->validateRequest($request, [
             'search' => ['sometimes', 'string', 'max:255'],
             'status' => ['sometimes', Rule::in(OrderService::statuses())],
             'priority' => ['sometimes', Rule::in(['low', 'normal', 'high', 'urgent'])],
@@ -52,10 +53,19 @@ class OrderController extends Controller
         return ApiResponse::success($orders, 'Orders retrieved successfully');
     }
 
+    public function assignees()
+    {
+        $users = User::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
+        return ApiResponse::success($users, 'Order assignees retrieved successfully');
+    }
+
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'order_number' => ['required', 'string', 'max:255', 'unique:orders,order_number'],
+        $data = $this->validateRequest($request, [
             'customer_id' => ['required', 'integer', 'exists:customers,id'],
             'assigned_to' => ['nullable', 'integer', 'exists:users,id'],
             'order_date' => ['required', 'date'],
@@ -84,12 +94,15 @@ class OrderController extends Controller
 
     public function update(Request $request, Order $order)
     {
-        $data = $request->validate([
+        $data = $this->validateRequest($request, [
             'customer_id' => ['sometimes', 'required', 'integer', 'exists:customers,id'],
             'assigned_to' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
             'order_date' => ['sometimes', 'required', 'date'],
             'priority' => ['sometimes', Rule::in(['low', 'normal', 'high', 'urgent'])],
             'discount_amount' => ['sometimes', 'numeric', 'decimal:0,2', 'min:0'],
+            'items' => ['sometimes', 'required', 'array', 'min:1'],
+            'items.*.product_id' => ['required_with:items', 'integer', 'distinct', 'exists:products,id'],
+            'items.*.quantity' => ['required_with:items', 'numeric', 'decimal:0,3', 'gt:0', 'max:1000000'],
         ]);
 
         $order = $this->orderService->update($order, $data);
@@ -107,7 +120,7 @@ class OrderController extends Controller
     public function changeStatus(Request $request, Order $order)
     {
         $this->ensureStaffAssignment($order);
-        $data = $request->validate([
+        $data = $this->validateRequest($request, [
             'status' => ['required', Rule::in(OrderService::statuses())],
             'remarks' => ['nullable', 'string', 'max:2000'],
         ]);
@@ -119,7 +132,7 @@ class OrderController extends Controller
 
     public function assign(Request $request, Order $order)
     {
-        $data = $request->validate(['assigned_to' => ['present', 'nullable', 'integer', 'exists:users,id']]);
+        $data = $this->validateRequest($request, ['assigned_to' => ['present', 'nullable', 'integer', 'exists:users,id']]);
         $order = $this->orderService->assign($order, $data['assigned_to']);
 
         return ApiResponse::success($order->load('assignedTo'), 'Order assigned successfully');
