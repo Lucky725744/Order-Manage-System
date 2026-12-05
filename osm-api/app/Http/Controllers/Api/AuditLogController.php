@@ -11,12 +11,31 @@ class AuditLogController extends Controller
 {
     public function index(Request $request)
     {
+        $filters = $this->validateRequest($request, [
+            'search' => ['sometimes', 'string', 'max:255'],
+            'subject_type' => ['sometimes', 'string', 'max:255'],
+            'subject_id' => ['sometimes', 'integer', 'min:1'],
+            'actor_id' => ['sometimes', 'integer', 'min:1'],
+            'action' => ['sometimes', 'string', 'max:255'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
         $logs = AuditLog::query()->with('actor:id,name')
-            ->when($request->filled('subject_type'), fn ($q) => $q->where('subject_type', $request->string('subject_type')))
-            ->when($request->filled('subject_id'), fn ($q) => $q->where('subject_id', $request->integer('subject_id')))
-            ->when($request->filled('actor_id'), fn ($q) => $q->where('actor_id', $request->integer('actor_id')))
-            ->when($request->filled('action'), fn ($q) => $q->where('action', $request->string('action')))
-            ->latest()->paginate(max(1, min($request->integer('per_page', 30), 100)));
+            ->when(isset($filters['subject_type']), fn ($q) => $q->where('subject_type', $filters['subject_type']))
+            ->when(isset($filters['subject_id']), fn ($q) => $q->where('subject_id', $filters['subject_id']))
+            ->when(isset($filters['actor_id']), fn ($q) => $q->where('actor_id', $filters['actor_id']))
+            ->when(isset($filters['action']), fn ($q) => $q->where('action', $filters['action']))
+            ->when(! empty($filters['search']), function ($q) use ($filters) {
+                $term = '%'.$filters['search'].'%';
+                $q->where(function ($query) use ($term) {
+                    $query->where('action', 'like', $term)
+                        ->orWhere('subject_type', 'like', $term)
+                        ->orWhere('subject_id', 'like', $term)
+                        ->orWhereHas('actor', fn ($actor) => $actor->where('name', 'like', $term));
+                });
+            })
+            ->latest()
+            ->paginate($filters['per_page'] ?? 30);
 
         return ApiResponse::success($logs, 'Audit logs retrieved successfully');
     }

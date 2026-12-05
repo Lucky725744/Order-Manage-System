@@ -24,7 +24,7 @@ return new class extends Migration
             $table->decimal('tax_amount', 12, 2)->default(0);
             $table->decimal('line_total', 12, 2);
             $table->timestamps();
-            // $table->softDeletes();
+            $table->softDeletes();
             $this->addAuditActorColumns($table);
             $table->index(['order_id', 'id']);
         });
