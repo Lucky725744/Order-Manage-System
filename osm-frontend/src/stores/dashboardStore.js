@@ -2,6 +2,8 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { dashboardApi } from '@/api/dashboard'
 import { useAuthStore } from '@/stores/auth'
+import { useSystemOptionsStore } from '@/stores/systemOptionsStore'
+import { setCurrencyConfig } from '@/utils/currencyHelper'
 import { showToast } from '@/utils/toast'
 
 const EMPTY_METRICS = {
@@ -32,11 +34,12 @@ const METRIC_KEYS = {
 
 export const useDashboardStore = defineStore('dashboard', () => {
   const auth = useAuthStore()
+  const systemOptions = useSystemOptionsStore()
   const metrics = ref({ ...EMPTY_METRICS })
   const statusDistribution = ref([])
   const revenueTrend = ref({ day: [], week: [], month: [] })
   const recentOrders = ref([])
-  const currency = ref('USD')
+  const currencyConfig = computed(() => systemOptions.currency)
   const timeframe = ref('day')
   const loading = ref(false)
   const loaded = ref(false)
@@ -49,8 +52,14 @@ export const useDashboardStore = defineStore('dashboard', () => {
     loading.value = true
     error.value = ''
     try {
-      const response = await dashboardApi.overview(auth.token, timeframe.value)
+      const [response] = await Promise.all([
+        dashboardApi.overview(auth.token, timeframe.value),
+        systemOptions.fetchOptions(),
+      ])
       const data = response.data || {}
+      if (data.currency_config) {
+        setCurrencyConfig(data.currency_config)
+      }
       metrics.value = Object.fromEntries(Object.entries(METRIC_KEYS).map(([key, apiKey]) => [
         key,
         Number(data.metrics?.[apiKey] || 0),
@@ -58,7 +67,6 @@ export const useDashboardStore = defineStore('dashboard', () => {
       statusDistribution.value = data.status_distribution || []
       revenueTrend.value = { ...revenueTrend.value, [timeframe.value]: data.revenue_trend?.points || [] }
       recentOrders.value = data.recent_orders || []
-      currency.value = data.currency || 'USD'
       loaded.value = true
     } catch (requestError) {
       error.value = requestError.message || 'Unable to load dashboard data.'
@@ -74,7 +82,7 @@ export const useDashboardStore = defineStore('dashboard', () => {
     statusDistribution,
     revenueTrend,
     recentOrders,
-    currency,
+    currencyConfig,
     timeframe,
     loading,
     loaded,

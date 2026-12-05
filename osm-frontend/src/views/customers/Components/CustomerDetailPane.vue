@@ -1,5 +1,6 @@
 <script setup>
 import { useCustomerStore } from '@/stores/customerStore'
+import { getStatusMeta } from '@/utils/statusHelper'
 
 const store = useCustomerStore()
 </script>
@@ -35,7 +36,7 @@ const store = useCustomerStore()
           <p class="mt-1 break-all text-sm text-surface-500">{{ store.customerDetail.email || store.customerDetail.mobile || 'No contact details' }}</p>
           <p class="mt-1 text-xs text-surface-500">{{ store.customerDetail.customer_number }}</p>
         </div>
-        <Tag :value="store.customerDetail.is_active ? 'Active' : 'Inactive'" :severity="store.customerDetail.is_active ? 'success' : 'secondary'" />
+        <Tag :value="getStatusMeta('entity', store.customerDetail.is_active).label" :severity="getStatusMeta('entity', store.customerDetail.is_active).severity" />
       </div>
 
       <div class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 sm:p-5">
@@ -56,8 +57,8 @@ const store = useCustomerStore()
               <tr v-for="order in store.customerDetail.orders" :key="order.id" class="border-t border-surface-100 dark:border-surface-800">
                 <td class="py-3 font-medium text-surface-800 dark:text-surface-200">{{ order.order_number }}</td>
                 <td class="py-3 text-surface-500">{{ store.formatDate(order.order_date, true) }}</td>
-                <td class="py-3"><Tag :value="order.status" :severity="order.status === 'completed' ? 'success' : order.status === 'cancelled' ? 'secondary' : 'warn'" /></td>
-                <td class="py-3 text-right text-surface-800 dark:text-surface-200">{{ store.formatCurrency(order.total_amount, order.currency || 'USD') }}</td>
+                <td class="py-3"><Tag :value="getStatusMeta('order', order.status).label" :severity="getStatusMeta('order', order.status).severity" /></td>
+                <td class="py-3 text-right text-surface-800 dark:text-surface-200">{{ store.formatCurrency(order.total_amount) }}</td>
               </tr>
             </tbody>
           </table>

@@ -1,10 +1,10 @@
 <script setup>
 import { computed } from 'vue'
+import { formatCurrency } from '@/utils/currencyHelper'
 
 const props = defineProps({
   points: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
-  currency: { type: String, default: 'USD' },
   timeframe: { type: String, required: true },
 })
 const emit = defineEmits(['update:timeframe'])
@@ -22,7 +22,7 @@ function height(value) {
 }
 
 function money(value) {
-  return new Intl.NumberFormat(undefined, { style: 'currency', currency: props.currency, notation: 'compact', maximumFractionDigits: 1 }).format(Number(value || 0))
+  return formatCurrency(value, { notation: 'compact', maximumFractionDigits: 1 })
 }
 </script>
 

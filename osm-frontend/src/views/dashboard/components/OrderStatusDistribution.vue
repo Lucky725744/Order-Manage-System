@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { getStatusMeta } from '@/utils/statusHelper'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
@@ -38,7 +39,7 @@ function width(count) {
     <ul v-else class="space-y-4">
       <li v-for="item in items" :key="item.status">
         <div class="mb-1.5 flex items-center justify-between gap-3 text-sm">
-          <span class="capitalize text-slate-600 dark:text-slate-300">{{ item.status }}</span>
+          <span class="text-slate-600 dark:text-slate-300">{{ getStatusMeta('order', item.status).label }}</span>
           <span class="font-semibold tabular-nums text-slate-900 dark:text-white">{{ item.count }}</span>
         </div>
         <div class="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700" role="progressbar" :aria-label="`${item.status} orders`" :aria-valuenow="item.count" :aria-valuemax="total">
