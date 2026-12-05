@@ -1,13 +1,20 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
+import { useConfirmStore } from '@/stores/confirmStore'
 import { userApi } from '@/features/users/api/userApi'
 
 const DEFAULT_PER_PAGE = 10
 const emptyForm = () => ({ name: '', email: '', password: '', role_ids: [], is_active: true })
+const statusOptions = [
+  { label: 'All statuses', value: null },
+  { label: 'Active', value: true },
+  { label: 'Inactive', value: false },
+]
 
 export const useUserStore = defineStore('users', () => {
   const auth = useAuthStore()
+  const confirmation = useConfirmStore()
   const canAssignRoles = computed(() => auth.hasPermission('can-manage-roles'))
   const users = ref([])
   const roles = ref([])
@@ -120,6 +127,18 @@ export const useUserStore = defineStore('users', () => {
     error.value = ''
   }
 
+  function formatDate(value, dateOnly = false) {
+    if (!value) return '—'
+    const options = dateOnly
+      ? { year: 'numeric', month: 'short', day: 'numeric' }
+      : { dateStyle: 'medium', timeStyle: 'short' }
+    return new Intl.DateTimeFormat(undefined, options).format(new Date(value))
+  }
+
+  function formatRoleNames(user) {
+    return user?.roles?.map((role) => role.name).join(', ') || 'No role'
+  }
+
   function validateForm() {
     if (!formData.value.name.trim()) {
       error.value = 'Enter the user’s full name.'
@@ -173,21 +192,31 @@ export const useUserStore = defineStore('users', () => {
 
   async function deleteUser(userId) {
     const user = users.value.find((item) => item.id === userId)
-    if (!user || !window.confirm(`Delete ${user.name}? This account will be deactivated.`)) return
+    if (!user) return false
 
-    error.value = ''
-    notice.value = ''
-    try {
-      const response = await userApi.delete(auth.token, userId)
-      notice.value = response.message
-      if (selectedUser.value?.id === userId || detailUser.value?.id === userId) closeRightPane()
-      const nextPage = users.value.length === 1 && pagination.value.current_page > 1
-        ? pagination.value.current_page - 1
-        : pagination.value.current_page
-      await fetchUsers(nextPage)
-    } catch (requestError) {
-      error.value = requestError.message || 'Unable to delete this user.'
-    }
+    return confirmation.confirm({
+      title: 'Delete user?',
+      message: `Delete ${user.name} (${user.email})? This account will be deactivated.`,
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      severity: 'danger',
+      onConfirm: async () => {
+        error.value = ''
+        notice.value = ''
+        try {
+          const response = await userApi.delete(auth.token, userId)
+          notice.value = response.message
+          if (selectedUser.value?.id === userId || detailUser.value?.id === userId) closeRightPane()
+          const nextPage = users.value.length === 1 && pagination.value.current_page > 1
+            ? pagination.value.current_page - 1
+            : pagination.value.current_page
+          await fetchUsers(nextPage)
+        } catch (requestError) {
+          error.value = requestError.message || 'Unable to delete this user.'
+          throw requestError
+        }
+      },
+    })
   }
 
   function syncUser(updatedUser) {
@@ -234,9 +263,9 @@ export const useUserStore = defineStore('users', () => {
   }
 
   return {
-    users, roles, filters, selectedUser, detailUser, rightPaneMode, formMode, formData, pagination,
+    users, roles, statusOptions, filters, selectedUser, detailUser, rightPaneMode, formMode, formData, pagination,
     loading, detailLoading, saving, statusUpdatingIds, error, notice, canAssignRoles,
     fetchUsers, fetchRoles, loadPage, applyFilters, resetFilters, openCreateForm, openEditForm,
-    openUserDetail, closeRightPane, saveUser, deleteUser, toggleUserStatus, loadUser,
+    openUserDetail, closeRightPane, formatDate, formatRoleNames, saveUser, deleteUser, toggleUserStatus, loadUser,
   }
 })
