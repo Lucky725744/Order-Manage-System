@@ -6,7 +6,7 @@ use Illuminate\Http\JsonResponse;
 
 final class ApiResponse
 {
-    public static function success(mixed $data, string $message, int $httpStatus = 200): JsonResponse
+    public static function success(mixed $data, string|array $message, int $httpStatus = 200): JsonResponse
     {
         return response()->json([
             'success' => true,
