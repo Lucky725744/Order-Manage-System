@@ -26,7 +26,7 @@ onMounted(() => store.initialize(route.query.edit || null))
       <header>
         <div class="eyebrow"><span></span> CUSTOMER MANAGEMENT</div>
         <h1 class="mt-2 text-2xl font-bold tracking-tight text-surface-900 dark:text-surface-100">Customers</h1>
-        <p class="mt-1 text-sm text-surface-500">Manage customer records and review their order history.</p>
+        <p class="mt-1 text-sm text-surface-500 dark:text-surface-400">Manage customer records and review their order history.</p>
       </header>
 
       <CustomerFilter />

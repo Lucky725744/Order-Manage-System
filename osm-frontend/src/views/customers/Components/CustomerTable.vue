@@ -14,7 +14,7 @@ useStoreToasts(store, [{ key: 'listError', summary: 'Customers could not be load
     <header class="flex items-center justify-between gap-3 border-b border-surface-200 px-4 py-4 dark:border-surface-700 sm:px-5">
       <div>
         <h2 id="customers-table-title" class="font-semibold text-surface-900 dark:text-surface-100">Customers</h2>
-        <p class="mt-1 text-xs text-surface-500">
+        <p class="mt-1 text-xs text-surface-500 dark:text-surface-400">
           {{ store.pagination.total }}
           {{ store.pagination.total === 1 ? 'customer' : 'customers' }}
         </p>
@@ -61,7 +61,7 @@ useStoreToasts(store, [{ key: 'listError', summary: 'Customers could not be load
         @row-select="store.selectCustomerRow($event.data)"
       >
         <template #empty>
-          <div class="flex min-h-48 flex-col items-center justify-center gap-2 px-4 text-center text-sm text-surface-500">
+          <div class="flex min-h-48 flex-col items-center justify-center gap-2 px-4 text-center text-sm text-surface-500 dark:text-surface-400">
             <strong class="text-base text-surface-700 dark:text-surface-200">No customers found</strong>
             <span>Adjust the filters or create a customer record.</span>
           </div>
@@ -73,7 +73,7 @@ useStoreToasts(store, [{ key: 'listError', summary: 'Customers could not be load
               <Avatar :label="customer.name?.slice(0, 1).toUpperCase() || 'C'" shape="circle" />
               <div class="min-w-0">
                 <p class="truncate font-semibold text-surface-900 dark:text-surface-100">{{ customer.name }}</p>
-                <p class="truncate text-xs text-surface-500">
+                <p class="truncate text-xs text-surface-500 dark:text-surface-400">
                   {{ customer.email || customer.mobile || 'No contact details' }}
                 </p>
               </div>
@@ -118,7 +118,7 @@ useStoreToasts(store, [{ key: 'listError', summary: 'Customers could not be load
           style="min-width: 8rem"
         >
           <template #body="{ data: customer }">
-            <span class="text-sm text-surface-500">{{ store.formatDate(customer.created_at, true) }}</span>
+            <span class="text-sm text-surface-500 dark:text-surface-400">{{ store.formatDate(customer.created_at, true) }}</span>
           </template>
         </Column>
 
