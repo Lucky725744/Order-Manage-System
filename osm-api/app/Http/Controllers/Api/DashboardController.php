@@ -6,15 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\SystemOptionsService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
-    private const STATUSES = ['draft', 'pending', 'confirmed', 'processing', 'ready', 'completed', 'cancelled'];
-
-    public function __invoke(Request $request)
+    public function __invoke(Request $request, SystemOptionsService $options)
     {
         $filters = $this->validateRequest($request, [
             'timeframe' => ['sometimes', 'string', 'in:day,week,month'],
@@ -44,8 +43,9 @@ class DashboardController extends Controller
                 'total_customers' => Customer::query()->count(),
                 'total_products' => Product::query()->count(),
             ],
-            'currency' => (clone $revenueOrders)->value('currency') ?: config('app.currency', 'USD'),
-            'status_distribution' => collect(self::STATUSES)->map(fn (string $status) => [
+            'currency' => $options->currencyCode(),
+            'currency_config' => $options->currency(),
+            'status_distribution' => collect($options->orderStatusValues())->map(fn (string $status) => [
                 'status' => $status,
                 'count' => (int) ($statusCounts[$status] ?? 0),
             ])->values(),
@@ -63,9 +63,12 @@ class DashboardController extends Controller
 
         if ($timeframe === 'day') {
             $start = $now->copy()->startOfDay();
+            $hourExpr = $orders->getConnection()->getDriverName() === 'sqlite'
+                ? "CAST(strftime('%H', order_date) AS INTEGER)"
+                : 'HOUR(order_date)';
             $rows = (clone $orders)
                 ->whereBetween('order_date', [$start, $now])
-                ->selectRaw('HOUR(order_date) as bucket, SUM(total_amount) as revenue')
+                ->selectRaw("{$hourExpr} as bucket, SUM(total_amount) as revenue")
                 ->groupBy('bucket')
                 ->get()
                 ->keyBy(fn ($row) => (int) $row->bucket);

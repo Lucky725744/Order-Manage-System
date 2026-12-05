@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\OrderService;
+use App\Services\SystemOptionsService;
 use App\Support\ApiResponse;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -13,14 +14,17 @@ use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
-    public function __construct(private readonly OrderService $orderService) {}
+    public function __construct(
+        private readonly OrderService $orderService,
+        private readonly SystemOptionsService $systemOptionsService,
+    ) {}
 
     public function index(Request $request)
     {
         $this->validateRequest($request, [
             'search' => ['sometimes', 'string', 'max:255'],
-            'status' => ['sometimes', Rule::in(OrderService::statuses())],
-            'priority' => ['sometimes', Rule::in(['low', 'normal', 'high', 'urgent'])],
+            'status' => ['sometimes', Rule::in($this->systemOptionsService->orderStatusValues())],
+            'priority' => ['sometimes', Rule::in($this->systemOptionsService->priorities())],
             'customer_id' => ['sometimes', 'integer', 'min:1'],
             'assigned_to' => ['sometimes', 'integer', 'min:1'],
             'date_from' => ['sometimes', 'date'],
@@ -63,14 +67,21 @@ class OrderController extends Controller
         return ApiResponse::success($users, 'Order assignees retrieved successfully');
     }
 
+    public function statuses(Request $request)
+    {
+        return ApiResponse::success(
+            $this->systemOptionsService->orderStatusesPayload($request->user()),
+            'Order statuses retrieved successfully',
+        );
+    }
+
     public function store(Request $request)
     {
         $data = $this->validateRequest($request, [
             'customer_id' => ['required', 'integer', 'exists:customers,id'],
             'assigned_to' => ['nullable', 'integer', 'exists:users,id'],
             'order_date' => ['required', 'date'],
-            'priority' => ['sometimes', Rule::in(['low', 'normal', 'high', 'urgent'])],
-            'currency' => ['sometimes', 'string', 'size:3'],
+            'priority' => ['sometimes', Rule::in($this->systemOptionsService->priorities())],
             'discount_amount' => ['sometimes', 'numeric', 'decimal:0,2', 'min:0'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['required', 'integer', 'distinct', 'exists:products,id'],
@@ -98,7 +109,7 @@ class OrderController extends Controller
             'customer_id' => ['sometimes', 'required', 'integer', 'exists:customers,id'],
             'assigned_to' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
             'order_date' => ['sometimes', 'required', 'date'],
-            'priority' => ['sometimes', Rule::in(['low', 'normal', 'high', 'urgent'])],
+            'priority' => ['sometimes', Rule::in($this->systemOptionsService->priorities())],
             'discount_amount' => ['sometimes', 'numeric', 'decimal:0,2', 'min:0'],
             'items' => ['sometimes', 'required', 'array', 'min:1'],
             'items.*.product_id' => ['required_with:items', 'integer', 'distinct', 'exists:products,id'],
@@ -121,7 +132,7 @@ class OrderController extends Controller
     {
         $this->ensureStaffAssignment($order);
         $data = $this->validateRequest($request, [
-            'status' => ['required', Rule::in(OrderService::statuses())],
+            'status' => ['required', Rule::in($this->systemOptionsService->orderStatusValues())],
             'remarks' => ['nullable', 'string', 'max:2000'],
         ]);
 

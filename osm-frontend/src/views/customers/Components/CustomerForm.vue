@@ -9,7 +9,7 @@ const store = useCustomerStore()
     <header class="flex items-center justify-between gap-3 border-b border-surface-200 px-4 py-4 dark:border-surface-700 sm:px-5">
       <div>
         <h2 class="font-semibold text-surface-900 dark:text-surface-100">{{ store.formMode === 'edit' ? 'Edit customer' : 'Create customer' }}</h2>
-        <p class="mt-1 text-xs text-surface-500">Customer contact and account details.</p>
+        <p class="mt-1 text-xs text-surface-500 dark:text-surface-400">Customer contact and account details.</p>
       </div>
       <div class="flex shrink-0 items-center gap-2">
         <Button type="submit" :label="store.saving ? 'Saving…' : 'Save'" :disabled="store.saving" />
@@ -19,10 +19,6 @@ const store = useCustomerStore()
 
 
     <div class="grid grid-cols-1 gap-5 p-4 sm:grid-cols-2 sm:p-5">
-      <FloatLabel variant="on" class="w-full">
-        <InputText id="customer-number" v-model.trim="store.formData.customer_number" class="w-full" maxlength="255" required />
-        <label for="customer-number">Customer number</label>
-      </FloatLabel>
       <FloatLabel variant="on" class="w-full">
         <InputText id="customer-name" v-model.trim="store.formData.name" class="w-full" autocomplete="name" maxlength="255" required />
         <label for="customer-name">Customer name</label>
@@ -40,7 +36,7 @@ const store = useCustomerStore()
         <label for="customer-address">Address</label>
       </FloatLabel>
       <div class="flex items-center justify-between rounded-lg border border-surface-200 px-3 py-3 dark:border-surface-700 sm:col-span-2">
-        <div><p class="text-sm font-medium text-surface-800 dark:text-surface-100">Active customer</p><p class="mt-1 text-xs text-surface-500">Inactive customers cannot be selected for new orders.</p></div>
+        <div><p class="text-sm font-medium text-surface-800 dark:text-surface-100">Active customer</p><p class="mt-1 text-xs text-surface-500 dark:text-surface-400">Inactive customers cannot be selected for new orders.</p></div>
         <ToggleSwitch v-model="store.formData.is_active" aria-label="Active customer" />
       </div>
     </div>

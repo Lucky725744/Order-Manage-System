@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('image_path')->nullable();
             $table->text('description')->nullable();
             $table->decimal('unit_price', 12, 2);
-            $table->char('currency', 3)->default('USD');
+            $table->char('currency', 3)->default('INR');
             $table->decimal('stock_quantity', 12, 3)->default(0);
             $table->boolean('is_active')->default(true)->index();
             $table->timestamps();

@@ -8,25 +8,21 @@ use App\Models\OrderStatusHistory;
 use App\Models\Product;
 use App\Models\User;
 use App\Notifications\OrderActivityNotification;
+use App\Support\OrderStatusHelper;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class OrderService
 {
-    private const TRANSITIONS = [
-        'draft' => ['pending', 'cancelled'], 'pending' => ['confirmed', 'cancelled'],
-        'confirmed' => ['processing', 'cancelled'], 'processing' => ['ready', 'cancelled'],
-        'ready' => ['completed', 'cancelled'], 'completed' => [], 'cancelled' => [],
-    ];
-
     public static function statuses(): array
     {
-        return array_keys(self::TRANSITIONS);
+        return OrderStatusHelper::orderStatusValues();
     }
 
     public function __construct(
         private readonly InventoryService $inventoryService,
         private readonly AuditLogService $auditLogService,
+        private readonly SystemOptionsService $systemOptionsService,
     ) {}
 
     public function create(array $data): Order
@@ -44,10 +40,7 @@ class OrderService
                 throw ValidationException::withMessages(['items' => 'One or more selected products are inactive or unavailable.']);
             }
 
-            $currencies = $products->map(fn (Product $product) => strtoupper($product->currency))->unique()->values();
-            if ($currencies->count() !== 1 || (isset($data['currency']) && strtoupper($data['currency']) !== $currencies[0])) {
-                throw ValidationException::withMessages(['currency' => 'All order products must use the order currency.']);
-            }
+            $currency = $this->systemOptionsService->currencyCode();
 
             $subtotalCents = 0;
             $lines = [];
@@ -86,7 +79,7 @@ class OrderService
                 'order_date' => $data['order_date'],
                 'status' => 'draft',
                 'priority' => $data['priority'] ?? 'normal',
-                'currency' => $currencies[0],
+                'currency' => $currency,
                 'subtotal' => number_format($subtotalCents / 100, 2, '.', ''),
                 'discount_amount' => number_format($discountCents / 100, 2, '.', ''),
                 'tax_amount' => '0.00',
@@ -126,12 +119,12 @@ class OrderService
     {
         return DB::transaction(function () use ($order, $newStatus, $remarks) {
             $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
-            if (! in_array($newStatus, self::TRANSITIONS[$order->status] ?? [], true)) {
+            if (! OrderStatusHelper::canTransition($order->status, $newStatus)) {
                 throw ValidationException::withMessages(['status' => "Transition from {$order->status} to {$newStatus} is not allowed."]);
             }
 
             $user = auth()->user();
-            if ($user->hasRole('staff') && ! in_array([$order->status, $newStatus], [['confirmed', 'processing'], ['processing', 'ready']], true)) {
+            if (OrderStatusHelper::isStaffOnly($user) && ! OrderStatusHelper::isStaffAllowedTransition($order->status, $newStatus)) {
                 abort(403, 'Staff may only move assigned orders into processing or ready.');
             }
 
@@ -209,14 +202,6 @@ class OrderService
                     }
                 }
 
-                $currencies = collect($data['items'])
-                    ->map(fn (array $item) => strtoupper($products->get($item['product_id'])->currency))
-                    ->unique()
-                    ->values();
-                if ($currencies->count() !== 1) {
-                    throw ValidationException::withMessages(['currency' => 'All products in an order must use the same currency.']);
-                }
-
                 $lines = [];
                 $subtotalCents = 0;
                 foreach ($data['items'] as $item) {
@@ -243,7 +228,6 @@ class OrderService
                 $order->items()->delete();
                 $order->items()->createMany($lines);
                 $this->inventoryService->replaceOrderReservation($order, $lines);
-                $data['currency'] = $currencies[0];
                 $data['subtotal'] = number_format($subtotalCents / 100, 2, '.', '');
                 unset($data['items']);
             }
@@ -253,6 +237,7 @@ class OrderService
             if ($discountCents > $subtotalCents) {
                 throw ValidationException::withMessages(['discount_amount' => 'Discount cannot exceed the subtotal.']);
             }
+            $data['currency'] = $this->systemOptionsService->currencyCode();
             $data['discount_amount'] = number_format($discountCents / 100, 2, '.', '');
             $data['tax_amount'] = number_format($taxCents / 100, 2, '.', '');
             $data['total_amount'] = number_format(($subtotalCents - $discountCents + $taxCents) / 100, 2, '.', '');
