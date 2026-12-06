@@ -16,6 +16,7 @@ export const useSystemOptionsStore = defineStore('systemOptions', () => {
   const orderStatuses = ref([])
   const entityStatuses = ref([])
   const priorities = ref([])
+  const taxRate = ref(0)
   const transitions = ref({})
   const loaded = ref(false)
   const loading = ref(false)
@@ -39,6 +40,7 @@ export const useSystemOptionsStore = defineStore('systemOptions', () => {
     orderStatuses.value = Array.isArray(nextStatuses.orders) ? nextStatuses.orders : []
     entityStatuses.value = Array.isArray(nextStatuses.entities) ? nextStatuses.entities : []
     priorities.value = Array.isArray(nextStatuses.priorities) ? nextStatuses.priorities : []
+    taxRate.value = Number(data.tax_rate || 0)
     transitions.value = nextStatuses.transitions && typeof nextStatuses.transitions === 'object' ? nextStatuses.transitions : {}
     loaded.value = true
 
@@ -55,6 +57,7 @@ export const useSystemOptionsStore = defineStore('systemOptions', () => {
     orderStatuses.value = []
     entityStatuses.value = []
     priorities.value = []
+    taxRate.value = 0
     transitions.value = {}
     loaded.value = false
     loading.value = false
@@ -121,6 +124,7 @@ export const useSystemOptionsStore = defineStore('systemOptions', () => {
     orderStatuses,
     entityStatuses,
     priorities,
+    taxRate,
     transitions,
     loaded,
     loading,

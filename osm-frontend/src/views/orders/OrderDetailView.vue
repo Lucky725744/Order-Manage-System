@@ -92,11 +92,11 @@ async function deleteAndReturn() {
             <p v-else class="mt-4 text-sm text-surface-500">You do not have permission to add notes.</p>
           </article>
           <OrderActivityFeed
-            :status-history="store.currentOrder.statusHistories || []"
-            :audit-logs="store.auditLogs"
-            :notes="store.notes"
-            :assignees="store.assignees"
+            :events="store.activityEvents"
+            :has-more="store.activityHasMore"
+            :loading="store.activityLoading"
             :format-date="store.formatDate"
+            @load-more="store.fetchOrderActivity(store.currentOrder.id, true)"
           />
         </section>
       </template>

@@ -54,9 +54,10 @@ async function submitOrder() {
 
       <section v-if="store.wizardStep === 0" class="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <FloatLabel variant="on" class="w-full">
-          <Dropdown id="order-customer" v-model="store.formData.customer_id" :options="store.customers" option-label="name" option-value="id" filter class="w-full" />
+          <Dropdown id="order-customer" v-model="store.formData.customer_id" :options="store.customers" option-label="name" option-value="id" filter class="w-full" @filter="store.searchOptions('customers', $event.value)" />
           <label for="order-customer">Customer</label>
         </FloatLabel>
+        <Button v-if="store.optionHasMore.customers" label="Load more customers" text size="small" @click="store.loadMoreOptions('customers')" />
         <div v-if="store.formMode === 'edit'" class="rounded-lg bg-surface-50 p-4 text-sm text-surface-600 dark:bg-surface-800 dark:text-surface-300 sm:col-span-2">
           Editing is available for draft and pending orders. Existing order lines are shown in the next step.
         </div>
@@ -71,9 +72,10 @@ async function submitOrder() {
         <div class="space-y-3">
           <div v-for="(item, index) in store.formData.items" :key="index" class="grid grid-cols-1 items-start gap-3 rounded-lg border border-surface-200 p-3 dark:border-surface-700 sm:grid-cols-[minmax(0,1fr)_6rem_7rem_7rem_auto] sm:items-center">
             <FloatLabel variant="on" class="w-full">
-              <Dropdown :id="`order-product-${index}`" :model-value="item.product_id" :options="store.products" option-label="name" option-value="id" filter class="w-full" @update:model-value="store.setLineProduct(index, $event)" />
+              <Dropdown :id="`order-product-${index}`" :model-value="item.product_id" :options="store.products" option-label="name" option-value="id" filter class="w-full" @filter="store.searchOptions('products', $event.value)" @update:model-value="store.setLineProduct(index, $event)" />
               <label :for="`order-product-${index}`">Product</label>
             </FloatLabel>
+            <Button v-if="store.optionHasMore.products" label="Load more products" text size="small" @click="store.loadMoreOptions('products')" />
             <FloatLabel variant="on" class="w-full">
               <InputText :id="`order-quantity-${index}`" :model-value="item.quantity" class="w-full" type="number" min="1" step="1" @update:model-value="store.setLineQuantity(index, $event)" />
               <label :for="`order-quantity-${index}`">Quantity</label>
@@ -98,7 +100,11 @@ async function submitOrder() {
             <InputText id="order-discount" v-model="store.formData.discount_amount" class="w-full" type="number" min="0" :max="store.subtotal" step="0.01" />
             <label for="order-discount">Discount amount</label>
           </FloatLabel>
-          <p class="text-xs leading-5 text-surface-500">Unit prices are loaded from the selected products. Tax is currently calculated as zero by the order API.</p>
+          <FloatLabel variant="on" class="w-full">
+            <InputText id="order-tax-rate" v-model="store.formData.tax_rate" class="w-full" type="number" min="0" max="100" step="0.0001" />
+            <label for="order-tax-rate">Tax rate (%)</label>
+          </FloatLabel>
+          <p class="text-xs leading-5 text-surface-500">The API recalculates totals from current product prices, discount, and the configured tax rate.</p>
         </div>
         <dl class="space-y-3 rounded-lg bg-surface-50 p-4 dark:bg-surface-800">
           <div class="flex justify-between gap-3 text-sm"><dt class="text-surface-500">Subtotal</dt><dd class="font-medium">{{ store.formatCurrency(store.subtotal) }}</dd></div>
@@ -110,9 +116,10 @@ async function submitOrder() {
 
       <section v-else-if="store.wizardStep === 3" class="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <FloatLabel v-if="store.canAssign" variant="on" class="w-full">
-          <Dropdown id="order-assignee" v-model="store.formData.assigned_to" :options="store.assignees" option-label="name" option-value="id" show-clear filter class="w-full" />
+          <Dropdown id="order-assignee" v-model="store.formData.assigned_to" :options="store.assignees" option-label="name" option-value="id" show-clear filter class="w-full" @filter="store.searchOptions('assignees', $event.value)" />
           <label for="order-assignee">Assigned employee</label>
         </FloatLabel>
+        <Button v-if="store.canAssign && store.optionHasMore.assignees" label="Load more employees" text size="small" @click="store.loadMoreOptions('assignees')" />
         <FloatLabel variant="on" class="w-full">
           <Dropdown id="order-priority" v-model="store.formData.priority" :options="store.priorityOptions" option-label="label" option-value="value" class="w-full" />
           <label for="order-priority">Priority</label>

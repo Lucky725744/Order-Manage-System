@@ -193,8 +193,8 @@ export const useProductStore = defineStore('products', () => {
       error.value = 'Enter a valid price.'
       return false
     }
-    if (!Number.isFinite(parseAmount(formData.value.stock_quantity)) || parseAmount(formData.value.stock_quantity) < 0) {
-      error.value = 'Enter a valid stock quantity.'
+    if (String(formData.value.stock_quantity).trim() === '' || !Number.isInteger(Number(formData.value.stock_quantity)) || Number(formData.value.stock_quantity) < 0) {
+      error.value = 'Enter a whole-number stock quantity.'
       return false
     }
     return true
@@ -218,7 +218,7 @@ export const useProductStore = defineStore('products', () => {
       description: formData.value.description.trim() || null,
       unit_price: Number(formData.value.unit_price).toFixed(2),
       is_active: formData.value.is_active,
-      stock_quantity: Number(formData.value.stock_quantity).toFixed(3),
+      stock_quantity: Number(formData.value.stock_quantity),
     }
 
     try {
@@ -233,7 +233,7 @@ export const useProductStore = defineStore('products', () => {
             adjustment = await productApi.adjustStock(
               auth.token,
               productId,
-              stockDelta.toFixed(3),
+              String(stockDelta),
               'Product form stock update',
             )
           } catch (adjustmentError) {

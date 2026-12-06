@@ -47,7 +47,7 @@ const store = useProductStore()
           class="w-full"
           type="number"
           min="0"
-          step="0.001"
+          step="1"
           required
           :disabled="store.formMode === 'edit' && !store.canAdjustInventory"
         />
