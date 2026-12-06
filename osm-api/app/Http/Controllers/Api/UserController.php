@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\AuditLogService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,8 +11,7 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    public function __construct(private readonly AuditLogService $auditLogService) {}
-
+   
     public function index(Request $request)
     {
         $this->validateRequest($request, [
@@ -55,12 +53,6 @@ class UserController extends Controller
         $user = DB::transaction(function () use ($data, $roleIds) {
             $user = User::create($data);
             $user->roles()->sync($this->rolePivotData($roleIds));
-            $this->auditLogService->record($user, 'user.created', null, [
-                'name' => $user->name,
-                'email' => $user->email,
-                'is_active' => $user->is_active,
-            ]);
-
             return $user->load('roles');
         });
 
@@ -92,8 +84,6 @@ class UserController extends Controller
             $user->update($data);
             $after = $user->only(['name', 'email', 'is_active']);
             $after['role_ids'] = $user->roles()->pluck('roles.id')->all();
-            $this->auditLogService->record($user, 'user.updated', $before, $after);
-
             return $user->load('roles');
         });
 
@@ -109,7 +99,6 @@ class UserController extends Controller
             $user->deleted_by = auth()->id();
             $user->save();
             $user->delete();
-            $this->auditLogService->record($user, 'user.deleted', $before, ['is_active' => false]);
         });
 
         return ApiResponse::success(null, 'User deactivated successfully');
