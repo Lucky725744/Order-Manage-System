@@ -20,7 +20,7 @@ class StoreOrderRequest extends FormRequest
         return [
             'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')->where('is_active', true)],
             'assigned_to' => ['nullable', 'integer', Rule::exists('users', 'id')->where('is_active', true)],
-            'order_date' => ['required', 'date'],
+            'order_date' => ['required', 'date', 'after_or_equal:today'],
             'priority' => ['sometimes', Rule::in($options->priorities())],
             'discount_amount' => ['sometimes', 'numeric', 'decimal:0,2', 'min:0'],
             'tax_rate' => ['sometimes', 'numeric', 'decimal:0,4', 'min:0', 'max:100'],

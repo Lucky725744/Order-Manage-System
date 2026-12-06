@@ -102,6 +102,12 @@ class AssessmentReadinessTest extends TestCase
 
         $this->actingAs($user, 'sanctum')->postJson('/api/orders', [
             'customer_id' => $customer->id,
+            'order_date' => now()->subDay()->toDateString(),
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['order_date']);
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/orders', [
+            'customer_id' => $customer->id,
             'order_date' => now()->toDateString(),
             'items' => [['product_id' => $product->id, 'quantity' => '1.1']],
         ])->assertUnprocessable()->assertJsonValidationErrors(['items.0.quantity']);
