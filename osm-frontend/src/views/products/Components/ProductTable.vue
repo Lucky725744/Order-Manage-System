@@ -113,10 +113,17 @@ useStoreToasts(store, [{ key: 'listError', summary: 'Products could not be loade
           </template>
         </Column>
 
-        <Column header="Actions" style="min-width: 8rem">
+        <Column header="Actions" style="min-width: 18rem">
           <template #body="{ data: product }">
-            <div class="flex items-center gap-1" @click.stop>
+            <div class="flex flex-wrap items-center gap-1" @click.stop>
               <Button label="View" size="small" text @click.stop="store.openProductDetail(product)" />
+              <Button
+                v-if="store.canManageProducts"
+                label="Edit"
+                size="small"
+                text
+                @click.stop="store.openEditForm(product)"
+              />
               <Button
                 v-if="store.canManageProducts"
                 label="Delete"

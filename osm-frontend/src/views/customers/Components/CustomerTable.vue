@@ -122,10 +122,17 @@ useStoreToasts(store, [{ key: 'listError', summary: 'Customers could not be load
           </template>
         </Column>
 
-        <Column header="Actions" style="min-width: 8rem">
+        <Column header="Actions" style="min-width: 12rem">
           <template #body="{ data: customer }">
-            <div class="flex items-center gap-1" @click.stop>
+            <div class="flex flex-wrap items-center gap-1" @click.stop>
               <Button label="View" size="small" text @click.stop="store.openCustomerDetail(customer)" />
+              <Button
+                v-if="store.canManageCustomers"
+                label="Edit"
+                size="small"
+                text
+                @click.stop="store.openEditForm(customer)"
+              />
               <Button
                 v-if="store.canManageCustomers"
                 label="Delete"
