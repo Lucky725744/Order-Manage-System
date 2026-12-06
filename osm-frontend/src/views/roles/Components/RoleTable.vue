@@ -1,4 +1,5 @@
 <script setup>
+import AppDataTable from '@/components/AppDataTable.vue'
 import { useRolePermissionStore } from '@/stores/rolePermissionStore'
 
 const store = useRolePermissionStore()
@@ -6,25 +7,23 @@ const store = useRolePermissionStore()
 
 <template>
   <section class="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
-    <header class="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 dark:border-slate-700 sm:px-5">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 dark:border-slate-700 sm:px-5">
       <div><h2 class="font-semibold text-slate-900 dark:text-white">Roles</h2><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ store.roles.length }} configured</p></div>
       <Button label="Create role" icon="pi pi-plus" size="small" @click="store.openCreateRole" />
     </header>
 
-    <div v-if="store.error && store.loaded" class="flex items-center justify-between gap-3 border-b border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200" role="alert">
+    <div v-if="store.error && store.loaded" class="flex flex-wrap items-center justify-between gap-3 border-b border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200" role="alert">
       <span>{{ store.error }}</span><Button label="Retry" icon="pi pi-refresh" text size="small" @click="store.fetchRolesAndPermissions" />
     </div>
 
     <div class="min-w-0 overflow-x-auto">
-      <DataTable
+      <AppDataTable
         v-model:selection="store.selectedRole"
         :value="store.roles"
         :loading="store.loading"
         data-key="id"
         selection-mode="single"
         paginator
-        :rows="10"
-        :rows-per-page-options="[10, 20, 50]"
         striped-rows
         class="min-w-[38rem] sm:min-w-0"
         @row-select="store.selectRole($event.data)"
@@ -54,7 +53,7 @@ const store = useRolePermissionStore()
             </div>
           </template>
         </Column>
-      </DataTable>
+      </AppDataTable>
     </div>
   </section>
 </template>

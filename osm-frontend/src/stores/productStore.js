@@ -164,7 +164,8 @@ export const useProductStore = defineStore('products', () => {
     return fetchProducts(1)
   }
 
-  function changePage(page) {
+  function changePage(page, perPage = pagination.value.perPage) {
+    pagination.value.perPage = perPage
     return fetchProducts(page)
   }
 

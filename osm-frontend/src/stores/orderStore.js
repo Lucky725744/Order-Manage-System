@@ -7,7 +7,7 @@ import { useSystemOptionsStore } from '@/stores/systemOptionsStore'
 import { showToast } from '@/utils/toast'
 import { calculateLineTotal, formatCurrency as formatConfiguredCurrency, parseAmount } from '@/utils/currencyHelper'
 
-const DEFAULT_PER_PAGE = 15
+const DEFAULT_PER_PAGE = 10
 
 function emptyForm() {
   return {
@@ -307,7 +307,8 @@ export const useOrderStore = defineStore('orders', () => {
     return fetchOrders(1)
   }
 
-  function changePage(page) {
+  function changePage(page, perPage = pagination.value.perPage) {
+    pagination.value.perPage = perPage
     return fetchOrders(page)
   }
 

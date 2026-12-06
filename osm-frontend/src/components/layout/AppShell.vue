@@ -1,10 +1,11 @@
 <script setup>
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import AppSidebar from './AppSidebar.vue'
 import AppTopbar from './AppTopbar.vue'
 import { useSystemOptionsStore } from '@/stores/systemOptionsStore'
 
 const systemOptions = useSystemOptionsStore()
+const mobileNavOpen = ref(false)
 
 onMounted(() => {
   systemOptions.fetchOptions()
@@ -13,9 +14,10 @@ onMounted(() => {
 
 <template>
   <div class="app-shell">
-    <AppSidebar />
+    <button v-if="mobileNavOpen" class="sidebar-backdrop" type="button" aria-label="Close navigation" @click="mobileNavOpen = false" />
+    <AppSidebar :mobile-open="mobileNavOpen" @navigate="mobileNavOpen = false" />
     <div class="workspace">
-      <AppTopbar />
+      <AppTopbar @toggle-navigation="mobileNavOpen = !mobileNavOpen" />
       <main class="page-content"><slot /></main>
     </div>
   </div>

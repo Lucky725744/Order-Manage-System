@@ -1,4 +1,5 @@
 <script setup>
+import AppDataTable from '@/components/AppDataTable.vue'
 import { useCustomerStore } from '@/stores/customerStore'
 import { useStoreToasts } from '@/composables/useStoreToasts'
 
@@ -11,7 +12,7 @@ useStoreToasts(store, [{ key: 'listError', summary: 'Customers could not be load
     class="min-w-0 overflow-hidden rounded-xl border border-surface-200 bg-surface-0 shadow-sm dark:border-surface-700 dark:bg-surface-900"
     aria-labelledby="customers-table-title"
   >
-    <header class="flex items-center justify-between gap-3 border-b border-surface-200 px-4 py-4 dark:border-surface-700 sm:px-5">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-surface-200 px-4 py-4 dark:border-surface-700 sm:px-5">
       <div>
         <h2 id="customers-table-title" class="font-semibold text-surface-900 dark:text-surface-100">Customers</h2>
         <p class="mt-1 text-xs text-surface-500 dark:text-surface-400">
@@ -40,7 +41,7 @@ useStoreToasts(store, [{ key: 'listError', summary: 'Customers could not be load
     </div>
 
     <div v-else class="min-w-0 overflow-x-auto">
-      <DataTable
+      <AppDataTable
         v-model:selection="store.selectedCustomer"
         :value="store.customers"
         data-key="id"
@@ -50,13 +51,12 @@ useStoreToasts(store, [{ key: 'listError', summary: 'Customers could not be load
         :first="(store.pagination.currentPage - 1) * store.pagination.perPage"
         :rows="store.pagination.perPage"
         :total-records="store.pagination.total"
-        :rows-per-page-options="[store.pagination.perPage]"
         :sort-field="store.filters.sortBy"
         :sort-order="store.filters.sortDir === 'asc' ? 1 : -1"
-        paginator-template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink"
+        
         striped-rows
         class="min-w-[38rem] overflow-hidden"
-        @page="store.changePage($event.page + 1)"
+        @page="store.changePage($event.page + 1, $event.rows)"
         @sort="store.setSorting($event.sortField, $event.sortOrder)"
         @row-select="store.selectCustomerRow($event.data)"
       >
@@ -137,7 +137,7 @@ useStoreToasts(store, [{ key: 'listError', summary: 'Customers could not be load
             </div>
           </template>
         </Column>
-      </DataTable>
+      </AppDataTable>
     </div>
   </section>
 </template>

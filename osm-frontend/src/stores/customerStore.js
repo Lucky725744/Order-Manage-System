@@ -160,7 +160,8 @@ export const useCustomerStore = defineStore('customers', () => {
     return openCustomerDetail(customer)
   }
 
-  function changePage(page) {
+  function changePage(page, perPage = pagination.value.perPage) {
+    pagination.value.perPage = perPage
     return fetchCustomers(page)
   }
 
