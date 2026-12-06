@@ -20,8 +20,8 @@ onMounted(() => store.fetchEntries(1))
 
       <form class="grid grid-cols-1 gap-3 rounded-xl border border-surface-200 bg-surface-0 p-4 shadow-sm dark:border-surface-700 dark:bg-surface-900 sm:grid-cols-2 xl:grid-cols-5" @submit.prevent="store.applyFilters">
         <InputText v-model="store.filters.search" class="w-full xl:col-span-2" placeholder="Search actor, event or record" aria-label="Search audit logs" />
-        <Dropdown v-model="store.filters.action" :options="store.actionOptions" option-label="label" option-value="value" class="w-full" aria-label="Filter by event" />
-        <Dropdown v-model="store.filters.subjectType" :options="store.subjectOptions" option-label="label" option-value="value" class="w-full" aria-label="Filter by entity" />
+        <Dropdown v-model="store.filters.action" :options="store.actionOptions" placeholder="Select Action" option-label="label" option-value="value" class="w-full" aria-label="Filter by event" />
+        <Dropdown v-model="store.filters.subjectType" :options="store.subjectOptions" placeholder="Select Entity" option-label="label" option-value="value" class="w-full" aria-label="Filter by entity" />
         <div class="flex gap-2 sm:col-span-2 xl:col-span-5 xl:justify-end">
           <Button type="submit" label="Apply" class="flex-1 sm:flex-none" />
           <Button type="button" label="Reset" severity="secondary" outlined class="flex-1 sm:flex-none" @click="store.resetFilters" />
