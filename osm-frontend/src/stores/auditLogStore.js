@@ -4,7 +4,7 @@ import { auditLogApi } from '@/features/audit-logs/api/auditLogApi'
 import { useAuthStore } from '@/stores/auth'
 import { showToast } from '@/utils/toast'
 
-const PER_PAGE = 20
+const PER_PAGE = 10
 const ACTIONS = [
   'order.created', 'order.updated', 'order.deleted', 'order.status_changed', 'order.assigned',
   'order.note_added', 'customer.created', 'customer.updated', 'customer.deleted',
@@ -70,8 +70,10 @@ export const useAuditLogStore = defineStore('auditLogs', () => {
     return applyFilters()
   }
 
-  function changePage(page) {
-    if (page < 1 || page > totalPages.value || page === pagination.value.currentPage) return
+  function changePage(page, perPage = pagination.value.perPage) {
+    const pageSizeChanged = perPage !== pagination.value.perPage
+    pagination.value.perPage = perPage
+    if (page < 1 || page > totalPages.value || (page === pagination.value.currentPage && !pageSizeChanged)) return
     return fetchEntries(page)
   }
 

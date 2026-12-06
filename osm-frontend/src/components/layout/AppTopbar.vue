@@ -22,6 +22,7 @@ const breadcrumbItems = computed(() => {
   return [{ label: labels[routeName] || 'Overview' }]
 })
 const theme = useThemeStore()
+const emit = defineEmits(['toggleNavigation'])
 
 async function logout() {
   try {
@@ -34,6 +35,7 @@ async function logout() {
 
 <template>
   <header class="topbar">
+    <button class="nav-toggle" type="button" aria-label="Toggle navigation" @click="emit('toggleNavigation')"><i class="pi pi-bars" aria-hidden="true" /></button>
     <nav class="breadcrumb" aria-label="Breadcrumb"><span>Workspace</span><template v-for="(item, index) in breadcrumbItems" :key="item.label"><span class="crumb-slash">/</span><RouterLink v-if="item.to" :to="item.to">{{ item.label }}</RouterLink><strong v-else :aria-current="index === breadcrumbItems.length - 1 ? 'page' : undefined">{{ item.label }}</strong></template></nav>
     <div class="topbar-actions">
       <button class="theme-toggle" type="button" :aria-label="theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'" @click="theme.toggleTheme"><span aria-hidden="true">{{ theme.isDark ? '☼' : '◐' }}</span><span class="theme-toggle-label">{{ theme.isDark ? 'Light' : 'Dark' }}</span></button>

@@ -3,57 +3,27 @@ import { computed } from 'vue'
 import { getStatusMeta } from '@/utils/statusHelper'
 
 const props = defineProps({
-  statusHistory: { type: Array, default: () => [] },
-  auditLogs: { type: Array, default: () => [] },
-  notes: { type: Array, default: () => [] },
-  assignees: { type: Array, default: () => [] },
+  events: { type: Array, default: () => [] },
+  hasMore: { type: Boolean, default: false },
+  loading: { type: Boolean, default: false },
   formatDate: { type: Function, required: true },
 })
 
-const activities = computed(() => {
-  const statusEvents = props.statusHistory.map((event) => ({
-    id: `status-${event.id}`,
-    type: 'status',
-    title: event.from_status
+const emit = defineEmits(['load-more'])
+const activities = computed(() => props.events.map((event) => {
+  const title = event.action === 'order.status_changed'
+    ? event.from_status
       ? `Status changed from ${getStatusMeta('order', event.from_status).label} to ${getStatusMeta('order', event.to_status).label}`
-      : `Order created as ${getStatusMeta('order', event.to_status).label}`,
-    actor: event.changedBy?.name || 'System',
-    date: event.created_at,
-    body: event.remarks,
-  }))
-
-  const auditEvents = props.auditLogs
-    .filter((event) => ['order.created', 'order.updated', 'order.assigned'].includes(event.action))
-    .map((event) => {
-      const previousId = event.old_values?.assigned_to
-      const nextId = event.new_values?.assigned_to
-      const findAssignee = (id) => props.assignees.find((user) => Number(user.id) === Number(id))?.name || (id ? `Employee #${id}` : 'Unassigned')
-      const titles = {
-        'order.created': 'Order created',
-        'order.updated': 'Order details updated',
-        'order.assigned': `Assignment changed from ${findAssignee(previousId)} to ${findAssignee(nextId)}`,
-      }
-      return {
-        id: `audit-${event.id}`,
-        type: 'system',
-        title: titles[event.action] || 'Order activity',
-        actor: event.actor?.name || 'System',
-        date: event.created_at,
-      }
-    })
-
-  const noteEvents = props.notes.map((note) => ({
-    id: `note-${note.id}`,
-    type: 'note',
-    title: 'Note added',
-    actor: note.user?.name || 'User',
-    date: note.created_at,
-    body: note.body,
-  }))
-
-  return [...statusEvents, ...auditEvents, ...noteEvents]
-    .sort((first, second) => new Date(second.date) - new Date(first.date))
-})
+      : `Order created as ${getStatusMeta('order', event.to_status).label}`
+    : event.action === 'order.note_added'
+      ? 'Note added'
+      : event.action === 'order.assigned'
+        ? 'Assignment changed'
+        : event.action === 'order.created'
+          ? 'Order created'
+          : 'Order updated'
+  return { ...event, title, type: event.source === 'status' ? 'status' : event.source === 'note' ? 'note' : 'system' }
+}))
 </script>
 
 <template>
@@ -65,13 +35,14 @@ const activities = computed(() => {
         <div class="min-w-0 flex-1 border-b border-surface-100 pb-4 dark:border-surface-800 last:border-0 last:pb-0">
           <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <p class="text-sm font-medium text-surface-800 dark:text-slate-200">{{ activity.title }}</p>
-            <time class="text-xs text-surface-500">{{ formatDate(activity.date) }}</time>
+            <time class="text-xs text-surface-500">{{ formatDate(activity.created_at) }}</time>
           </div>
           <p class="mt-1 text-xs text-surface-500">{{ activity.actor }}</p>
-          <p v-if="activity.body" class="mt-2 whitespace-pre-line text-sm leading-6 text-surface-600 dark:text-slate-300">{{ activity.body }}</p>
+          <p v-if="activity.body || activity.remarks" class="mt-2 whitespace-pre-line text-sm leading-6 text-surface-600 dark:text-slate-300">{{ activity.body || activity.remarks }}</p>
         </div>
       </li>
     </ol>
-    <p v-else class="mt-4 text-sm text-surface-500">No activity has been recorded.</p>
+    <p v-else-if="!loading" class="mt-4 text-sm text-surface-500">No activity has been recorded.</p>
+    <div v-if="hasMore" class="mt-4 flex justify-center"><Button label="Load older activity" text size="small" :loading="loading" @click="emit('load-more')" /></div>
   </section>
 </template>

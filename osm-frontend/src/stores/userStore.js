@@ -36,7 +36,7 @@ export const useUserStore = defineStore('users', () => {
     try {
       const response = await userApi.list(auth.token, {
         page,
-        perPage: DEFAULT_PER_PAGE,
+        perPage: pagination.value.per_page,
         search: filters.value.search.trim(),
         roleId: filters.value.role,
         isActive: filters.value.status,
@@ -48,6 +48,11 @@ export const useUserStore = defineStore('users', () => {
     } finally {
       loading.value = false
     }
+  }
+
+  function changePage(page, perPage = pagination.value.per_page) {
+    pagination.value.per_page = perPage
+    return fetchUsers(page)
   }
 
   async function fetchRoles() {
@@ -263,7 +268,7 @@ export const useUserStore = defineStore('users', () => {
   return {
     users, roles, statusOptions, filters, selectedUser, detailUser, rightPaneMode, formMode, formData, pagination,
     loading, detailLoading, saving, statusUpdatingIds, error, notice, canAssignRoles,
-    fetchUsers, fetchRoles, loadPage, applyFilters, resetFilters, openCreateForm, openEditForm,
+    fetchUsers, changePage, fetchRoles, loadPage, applyFilters, resetFilters, openCreateForm, openEditForm,
     openUserDetail, closeRightPane, formatDate, formatRoleNames, saveUser, deleteUser, toggleUserStatus, loadUser,
   }
 })

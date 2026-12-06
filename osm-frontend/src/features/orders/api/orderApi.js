@@ -18,20 +18,32 @@ export const orderApi = {
     return apiRequest(`orders?${query}`, { token })
   },
 
-  customers(token) {
-    return apiRequest('customers?per_page=100&is_active=1&sort_by=name&sort_dir=asc', { token })
+  customers(token, { search = '', page = 1, perPage = 20 } = {}) {
+    const query = new URLSearchParams({ per_page: String(perPage), page: String(page), is_active: '1', sort_by: 'name', sort_dir: 'asc' })
+    if (search) query.set('search', search)
+    return apiRequest(`customers?${query}`, { token })
   },
 
-  products(token) {
-    return apiRequest('products?per_page=100&is_active=1&sort_by=name&sort_dir=asc', { token })
+  products(token, { search = '', page = 1, perPage = 20 } = {}) {
+    const query = new URLSearchParams({ per_page: String(perPage), page: String(page), is_active: '1', sort_by: 'name', sort_dir: 'asc' })
+    if (search) query.set('search', search)
+    return apiRequest(`products?${query}`, { token })
   },
 
-  assignees(token) {
-    return apiRequest('orders/assignees', { token })
+  assignees(token, { search = '', page = 1, perPage = 20 } = {}) {
+    const query = new URLSearchParams({ per_page: String(perPage), page: String(page) })
+    if (search) query.set('search', search)
+    return apiRequest(`orders/assignees?${query}`, { token })
   },
 
   show(token, orderId) {
     return apiRequest(`orders/${orderId}`, { token })
+  },
+
+  activity(token, orderId, cursor = null) {
+    const query = new URLSearchParams({ per_page: '25' })
+    if (cursor) query.set('cursor', cursor)
+    return apiRequest(`orders/${orderId}/activity?${query}`, { token })
   },
 
   create(token, data) {

@@ -10,8 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 class InventoryService
 {
-    public function __construct(private readonly AuditLogService $auditLogService) {}
-
+   
     public function reserveForOrder(Order $order): void
     {
         $items = $order->items()->get(['product_id', 'quantity'])->toArray();
@@ -81,7 +80,7 @@ class InventoryService
             }
 
             $updatedStock = $stock - $delta;
-            $product->stock_quantity = number_format($updatedStock / 1000, 3, '.', '');
+            $product->stock_quantity = intdiv($updatedStock, 1000);
             $product->updated_by = auth()->id();
             $product->save();
 
@@ -93,14 +92,6 @@ class InventoryService
                 'quantity_after' => $product->stock_quantity,
                 'reason' => $reason,
                 'created_by' => auth()->id(),
-            ]);
-
-            $this->auditLogService->record($movement, $delta > 0 ? 'inventory.reserved' : 'inventory.released', null, [
-                'order_id' => $order->id,
-                'product_id' => $product->id,
-                'quantity_delta' => $movement->quantity_delta,
-                'quantity_after' => $movement->quantity_after,
-                'reason' => $reason,
             ]);
         }
     }
@@ -154,7 +145,7 @@ class InventoryService
                 throw ValidationException::withMessages(['quantity_delta' => 'Stock cannot be reduced below zero.']);
             }
 
-            $newStock = number_format($newStockMilli / 1000, 3, '.', '');
+            $newStock = intdiv($newStockMilli, 1000);
             $quantityDelta = number_format($deltaMilli / 1000, 3, '.', '');
             $product->stock_quantity = $newStock;
             $product->updated_by = auth()->id();
@@ -168,14 +159,6 @@ class InventoryService
                 'reason' => $reason,
                 'created_by' => auth()->id(),
             ]);
-
-            $this->auditLogService->record($movement, 'inventory.adjusted', null, [
-                'product_id' => $movement->product_id,
-                'quantity_delta' => $movement->quantity_delta,
-                'quantity_after' => $movement->quantity_after,
-                'reason' => $movement->reason,
-            ]);
-
             return $movement;
         });
     }

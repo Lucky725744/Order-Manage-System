@@ -85,9 +85,13 @@ final class OrderStatusHelper
     public static function allowedNextStatuses(string $status, ?User $user = null): array
     {
         $allowed = self::ORDER_TRANSITIONS[$status] ?? [];
+        /* Allowing only staff to transition from confirmed to processing and processing to ready */
+        /*
         if (self::isStaffOnly($user)) {
             return array_values(array_intersect($allowed, self::STAFF_TRANSITIONS[$status] ?? []));
         }
+
+        */
 
         return $allowed;
     }

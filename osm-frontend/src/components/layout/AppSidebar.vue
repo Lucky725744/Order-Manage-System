@@ -4,10 +4,12 @@ import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const auth = useAuthStore()
+defineProps({ mobileOpen: Boolean })
+const emit = defineEmits(['navigate'])
 </script>
 
 <template>
-  <aside class="sidebar">
+  <aside class="sidebar" :class="{ 'mobile-open': mobileOpen }" @click="emit('navigate')">
     <RouterLink class="brand" to="/" aria-label="Orderly home">
       <span class="brand-mark">O</span><span>orderly<span class="brand-dot">.</span></span>
     </RouterLink>

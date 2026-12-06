@@ -1,50 +1,24 @@
-# osm-frontend
+# Order Management System Frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+Vue 3, Pinia, Vue Router, Tailwind CSS, and PrimeVue client for the Laravel API in `../osm-api`.
 
-## Recommended IDE Setup
-
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
+## Setup
 
 ```sh
 npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
+cp .env.example .env.local
 npm run dev
 ```
 
-### Compile and Minify for Production
+Set `VITE_API_BASE_URL` to the API base ending in `/api` (for example, `http://localhost:8000/api`). The Laravel API must be running and CORS must allow the Vite origin.
+
+## Build and tests
 
 ```sh
 npm run build
+npm run test:unit -- --run
 ```
 
-### Run Unit Tests with [Vitest](https://vitest.dev/)
+## Structure
 
-```sh
-npm run test:unit
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
-npm run lint
-```
+Views compose feature components and Pinia stores. API modules own HTTP calls, stores own loading/error/form state, and route metadata plus backend permission middleware enforce access at both layers. Order selector lookups request searchable pages from the API; order activity is loaded through the cursor-paginated activity endpoint.

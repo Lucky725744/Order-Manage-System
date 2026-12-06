@@ -1,4 +1,5 @@
 <script setup>
+import AppDataTable from '@/components/AppDataTable.vue'
 import { onMounted } from 'vue'
 import AppShell from '@/components/layout/AppShell.vue'
 import { useAuditLogStore } from '@/stores/auditLogStore'
@@ -39,14 +40,14 @@ onMounted(() => store.fetchEntries(1))
           <p class="text-sm text-surface-500">Audit records are temporarily unavailable.</p>
           <Button label="Retry" severity="secondary" outlined @click="store.fetchEntries()" />
         </div>
-        <DataTable v-else :value="store.entries" data-key="id" lazy paginator :first="(store.pagination.currentPage - 1) * store.pagination.perPage" :rows="store.pagination.perPage" :total-records="store.pagination.total" :rows-per-page-options="[store.pagination.perPage]" paginator-template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink" class="audit-log-table min-w-[54rem]" @page="store.changePage($event.page + 1)">
+        <AppDataTable v-else :value="store.entries" data-key="id" lazy paginator :first="(store.pagination.currentPage - 1) * store.pagination.perPage" :rows="store.pagination.perPage" :total-records="store.pagination.total"  class="audit-log-table" @page="store.changePage($event.page + 1, $event.rows)">
           <template #empty><div class="flex min-h-44 flex-col items-center justify-center gap-2 px-4 text-center text-sm text-surface-500"><strong class="text-base text-surface-700 dark:text-slate-200">No audit events found</strong><span>Try changing your filters.</span></div></template>
           <Column header="Actor" style="min-width: 10rem"><template #body="{ data: entry }"><span class="font-medium text-surface-800 dark:text-slate-200">{{ entry.actor?.name || 'System' }}</span></template></Column>
           <Column field="action" header="Event" style="min-width: 11rem"><template #body="{ data: entry }"><span class="capitalize text-surface-700 dark:text-slate-300">{{ entry.action.replaceAll('.', ' ').replaceAll('_', ' ') }}</span></template></Column>
           <Column header="Target" style="min-width: 12rem"><template #body="{ data: entry }"><span class="text-surface-700 dark:text-slate-300">{{ store.entityName(entry.subject_type) }} <span class="font-mono text-xs text-surface-500">#{{ entry.subject_id }}</span></span></template></Column>
           <Column header="Changes" style="min-width: 8rem"><template #body="{ data: entry }"><Button :label="store.changedFields(entry).length ? `${store.changedFields(entry).length} fields` : 'View entry'" size="small" severity="secondary" text @click="store.openEntry(entry)" /></template></Column>
           <Column header="Date & time" style="min-width: 12rem"><template #body="{ data: entry }"><time class="text-sm text-surface-500">{{ store.formatDate(entry.created_at) }}</time></template></Column>
-        </DataTable>
+        </AppDataTable>
       </section>
 
       <Dialog :visible="Boolean(store.selectedEntry)" modal header="Audit entry" :style="{ width: 'min(42rem, calc(100vw - 2rem))' }" @update:visible="(visible) => !visible && store.closeEntry()">

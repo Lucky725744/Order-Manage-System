@@ -4,8 +4,9 @@ namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
+use Illuminate\Contracts\Queue\ShouldQueue;
 
-class OrderActivityNotification extends Notification
+class OrderActivityNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -17,7 +18,9 @@ class OrderActivityNotification extends Notification
         private readonly string $orderNumber,
         private readonly string $status,
         private readonly string $priority,
-    ) {}
+    ) {
+        $this->afterCommit();
+    }
 
     public function via(object $notifiable): array
     {

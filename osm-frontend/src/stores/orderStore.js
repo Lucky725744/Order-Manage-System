@@ -7,13 +7,14 @@ import { useSystemOptionsStore } from '@/stores/systemOptionsStore'
 import { showToast } from '@/utils/toast'
 import { calculateLineTotal, formatCurrency as formatConfiguredCurrency, parseAmount } from '@/utils/currencyHelper'
 
-const DEFAULT_PER_PAGE = 15
+const DEFAULT_PER_PAGE = 10
 
 function emptyForm() {
   return {
     customer_id: null,
     items: [{ product_id: null, quantity: 1 }],
     discount_amount: '0.00',
+    tax_rate: '0.0000',
     assigned_to: null,
     priority: 'normal',
     order_date: new Date().toISOString().slice(0, 10),
@@ -48,6 +49,10 @@ export const useOrderStore = defineStore('orders', () => {
   const customers = ref([])
   const products = ref([])
   const assignees = ref([])
+  const optionPages = ref({ customers: 1, products: 1, assignees: 1 })
+  const optionHasMore = ref({ customers: false, products: false, assignees: false })
+  const optionSearch = ref({ customers: '', products: '', assignees: '' })
+  const optionRequestIds = ref({ customers: 0, products: 0, assignees: 0 })
   const filters = ref({
     search: '',
     status: null,
@@ -76,6 +81,10 @@ export const useOrderStore = defineStore('orders', () => {
   const wizardStep = ref(0)
   const notes = ref([])
   const auditLogs = ref([])
+  const activityEvents = ref([])
+  const activityCursor = ref(null)
+  const activityHasMore = ref(false)
+  const activityLoading = ref(false)
   const newNote = ref('')
   const statusDraft = ref('')
   const statusRemarks = ref('')
@@ -99,8 +108,10 @@ export const useOrderStore = defineStore('orders', () => {
     const transitions = Array.isArray(currentOrder.value.allowed_next_statuses)
       ? currentOrder.value.allowed_next_statuses
       : systemOptions.getAllowedNextStatuses(currentOrder.value.status)
-    if (!isStaff.value || auth.hasRole('admin')) return transitions
-    return transitions.filter((status) => ['processing', 'ready'].includes(status))
+      return transitions
+
+    //if (!isStaff.value || auth.hasRole('admin')) return transitions // allowing admin to transition to any status, including processing and ready
+    //return transitions.filter((status) => ['processing', 'ready'].includes(status))
   })
   const transitionOptions = computed(() => availableTransitions.value
     .filter((value) => value !== 'cancelled')
@@ -126,9 +137,7 @@ export const useOrderStore = defineStore('orders', () => {
     return Math.round(lineItems.value.reduce((total, item) => total + item.lineTotal, 0) * 100) / 100
   })
   const discountTotal = computed(() => parseAmount(formData.value.discount_amount))
-  const taxTotal = computed(() => formMode.value === 'edit'
-    ? parseAmount(currentOrder.value?.tax_amount)
-    : 0)
+  const taxTotal = computed(() => Math.round(Math.max(0, subtotal.value - discountTotal.value) * parseAmount(formData.value.tax_rate) / 100 * 100) / 100)
   const grandTotal = computed(() => calculateLineTotal(1, subtotal.value, discountTotal.value, taxTotal.value))
 
   async function fetchOrders(page = pagination.value.currentPage) {
@@ -165,11 +174,17 @@ export const useOrderStore = defineStore('orders', () => {
 
   async function fetchFilterOptions() {
     const results = await Promise.allSettled([
-      orderApi.customers(auth.token),
-      orderApi.assignees(auth.token),
+      orderApi.customers(auth.token, { perPage: 20 }),
+      orderApi.assignees(auth.token, { perPage: 20 }),
     ])
-    if (results[0].status === 'fulfilled') customers.value = results[0].value.data?.data || []
-    if (results[1].status === 'fulfilled') assignees.value = results[1].value.data || []
+    if (results[0].status === 'fulfilled') {
+      customers.value = results[0].value.data?.data || []
+      optionHasMore.value.customers = (results[0].value.data?.current_page || 1) < (results[0].value.data?.last_page || 1)
+    }
+    if (results[1].status === 'fulfilled') {
+      assignees.value = results[1].value.data?.data || []
+      optionHasMore.value.assignees = (results[1].value.data?.current_page || 1) < (results[1].value.data?.last_page || 1)
+    }
     retainCurrentAssignee()
   }
 
@@ -188,14 +203,21 @@ export const useOrderStore = defineStore('orders', () => {
     referencesLoading.value = true
     referencesError.value = ''
     try {
+      optionPages.value = { customers: 1, products: 1, assignees: 1 }
+      optionHasMore.value = { customers: false, products: false, assignees: false }
       const [customerResponse, productResponse, assigneeResponse] = await Promise.all([
-        orderApi.customers(auth.token),
-        orderApi.products(auth.token),
-        canAssign.value ? orderApi.assignees(auth.token) : Promise.resolve({ data: [] }),
+        orderApi.customers(auth.token, { perPage: 20 }),
+        orderApi.products(auth.token, { perPage: 20 }),
+        canAssign.value ? orderApi.assignees(auth.token, { perPage: 20 }) : Promise.resolve({ data: { data: [] } }),
       ])
       customers.value = customerResponse.data?.data || []
       products.value = productResponse.data?.data || []
-      assignees.value = assigneeResponse.data || []
+      assignees.value = assigneeResponse.data?.data || []
+      optionHasMore.value = {
+        customers: (customerResponse.data?.current_page || 1) < (customerResponse.data?.last_page || 1),
+        products: (productResponse.data?.current_page || 1) < (productResponse.data?.last_page || 1),
+        assignees: (assigneeResponse.data?.current_page || 1) < (assigneeResponse.data?.last_page || 1),
+      }
       retainCurrentAssignee()
     } catch (requestError) {
       referencesError.value = requestError.message || 'Unable to load order form options.'
@@ -203,6 +225,36 @@ export const useOrderStore = defineStore('orders', () => {
     } finally {
       referencesLoading.value = false
     }
+  }
+
+  async function searchOptions(kind, search) {
+    if (!['customers', 'products', 'assignees'].includes(kind)) return
+    optionSearch.value[kind] = search || ''
+    optionPages.value[kind] = 1
+    const requestId = ++optionRequestIds.value[kind]
+    const api = { customers: orderApi.customers, products: orderApi.products, assignees: orderApi.assignees }[kind]
+    const response = await api(auth.token, { search: optionSearch.value[kind], page: 1, perPage: 20 })
+    if (requestId !== optionRequestIds.value[kind]) return
+    const values = response.data?.data || []
+    if (kind === 'customers') customers.value = values
+    if (kind === 'products') products.value = values
+    if (kind === 'assignees') assignees.value = values
+    optionHasMore.value[kind] = (response.data?.current_page || 1) < (response.data?.last_page || 1)
+  }
+
+  async function loadMoreOptions(kind) {
+    if (!['customers', 'products', 'assignees'].includes(kind)) return
+    if (!optionHasMore.value[kind]) return
+    const page = optionPages.value[kind] + 1
+    const api = { customers: orderApi.customers, products: orderApi.products, assignees: orderApi.assignees }[kind]
+    const response = await api(auth.token, { search: optionSearch.value[kind], page, perPage: 20 })
+    if (page !== optionPages.value[kind] + 1) return
+    const values = response.data?.data || []
+    if (kind === 'customers') customers.value = [...customers.value, ...values]
+    if (kind === 'products') products.value = [...products.value, ...values]
+    if (kind === 'assignees') assignees.value = [...assignees.value, ...values]
+    optionPages.value[kind] = page
+    optionHasMore.value[kind] = page < (response.data?.last_page || page)
   }
 
   async function fetchOrderById(orderId) {
@@ -247,14 +299,34 @@ export const useOrderStore = defineStore('orders', () => {
     }
   }
 
+  async function fetchOrderActivity(orderId = currentOrder.value?.id, append = false) {
+    if (!orderId) return
+    activityLoading.value = true
+    try {
+      const response = await orderApi.activity(auth.token, orderId, append ? activityCursor.value : null)
+      const result = response.data || {}
+      activityEvents.value = append ? [...activityEvents.value, ...(result.events || [])] : (result.events || [])
+      activityCursor.value = result.next_cursor || null
+      activityHasMore.value = Boolean(result.has_more)
+    } catch (requestError) {
+      error.value = requestError.message || 'Unable to load order activity.'
+      showToast({ severity: 'error', summary: 'Order activity could not be loaded', detail: error.value })
+    } finally {
+      activityLoading.value = false
+    }
+  }
+
   async function loadOrderDetail(orderId) {
     notes.value = []
     auditLogs.value = []
+    activityEvents.value = []
+    activityCursor.value = null
+    activityHasMore.value = false
     notice.value = ''
     currentOrder.value = null
     await Promise.all([systemOptions.fetchOptions(), fetchOrderById(orderId), fetchFilterOptions()])
     if (currentOrder.value?.id === Number(orderId)) {
-      await Promise.all([fetchOrderNotes(orderId), fetchOrderAuditLogs(orderId)])
+      await fetchOrderActivity(orderId)
     }
   }
 
@@ -280,6 +352,7 @@ export const useOrderStore = defineStore('orders', () => {
           quantity: item.quantity,
         })),
         discount_amount: currentOrder.value.discount_amount || '0.00',
+        tax_rate: currentOrder.value.tax_rate || '0.0000',
         assigned_to: currentOrder.value.assigned_to || null,
         priority: currentOrder.value.priority || 'normal',
         order_date: currentOrder.value.order_date?.slice(0, 10) || '',
@@ -288,6 +361,7 @@ export const useOrderStore = defineStore('orders', () => {
     } else {
       currentOrder.value = null
       formData.value = emptyForm()
+      formData.value.tax_rate = Number(systemOptions.taxRate || 0).toFixed(4)
     }
   }
 
@@ -305,7 +379,8 @@ export const useOrderStore = defineStore('orders', () => {
     return fetchOrders(1)
   }
 
-  function changePage(page) {
+  function changePage(page, perPage = pagination.value.perPage) {
+    pagination.value.perPage = perPage
     return fetchOrders(page)
   }
 
@@ -353,8 +428,8 @@ export const useOrderStore = defineStore('orders', () => {
     } else if (step === 1 && formMode.value === 'edit' && !itemsChanged.value) {
       return true
     } else if (step === 1) {
-      if (!formData.value.items.length || formData.value.items.some((item) => !item.product_id || Number(item.quantity) <= 0)) {
-        formError.value = 'Choose a product and enter a quantity greater than zero for every line.'
+      if (!formData.value.items.length || formData.value.items.some((item) => !item.product_id || !Number.isInteger(Number(item.quantity)) || Number(item.quantity) < 1)) {
+        formError.value = 'Choose a product and enter a whole-number quantity of at least one for every line.'
       } else if (new Set(formData.value.items.map((item) => Number(item.product_id))).size !== formData.value.items.length) {
         formError.value = 'Each product can only appear once. Update its quantity instead.'
       }
@@ -383,12 +458,14 @@ export const useOrderStore = defineStore('orders', () => {
       order_date: formData.value.order_date,
       priority: formData.value.priority,
       discount_amount: Number(formData.value.discount_amount || 0).toFixed(2),
+      tax_rate: Number(formData.value.tax_rate || 0).toFixed(4),
     }
     if (canAssign.value) payload.assigned_to = formData.value.assigned_to || null
+    if (formMode.value === 'create' && canAddNotes.value && formData.value.notes.trim()) payload.notes = formData.value.notes.trim()
     if (formMode.value === 'edit' && itemsChanged.value) {
       payload.items = formData.value.items.map((item) => ({
         product_id: Number(item.product_id),
-        quantity: Number(item.quantity).toFixed(3),
+        quantity: Number(item.quantity),
       }))
     }
     return payload
@@ -403,26 +480,14 @@ export const useOrderStore = defineStore('orders', () => {
         ...getOrderPayload(),
         items: formData.value.items.map((item) => ({
           product_id: Number(item.product_id),
-          quantity: Number(item.quantity).toFixed(3),
+          quantity: Number(item.quantity),
         })),
       }
       const response = await orderApi.create(auth.token, payload)
       currentOrder.value = response.data
       notice.value = response.message
       showToast({ severity: 'success', summary: 'Order created', detail: response.message })
-      let noteSaveError = ''
-      if (canAddNotes.value && formData.value.notes.trim()) {
-        try {
-          await orderApi.addNote(auth.token, response.data.id, formData.value.notes.trim())
-        } catch (noteError) {
-          noteSaveError = noteError.message
-        }
-      }
       await fetchOrderById(response.data.id)
-      if (noteSaveError) {
-        error.value = `Order created, but the note could not be saved. ${noteSaveError}`
-        showToast({ severity: 'warn', summary: 'Order created; note not saved', detail: error.value })
-      }
       return currentOrder.value || response.data
     } catch (requestError) {
       formError.value = requestError.message || 'Unable to create this order.'
@@ -618,12 +683,12 @@ export const useOrderStore = defineStore('orders', () => {
   }
 
   return {
-    orders, currentOrder, customers, products, assignees, filters, pagination, loading, detailLoading,
+    orders, currentOrder, customers, products, assignees, optionHasMore, filters, pagination, loading, detailLoading,
     referencesLoading, referencesError, saving, workflowSaving, error, listError, formError, notice, formMode, formData,
-    wizardStep, notes, auditLogs, newNote, statusDraft, statusRemarks, assigneeDraft, canCreate, canUpdate,
+    wizardStep, notes, auditLogs, activityEvents, activityHasMore, activityLoading, newNote, statusDraft, statusRemarks, assigneeDraft, canCreate, canUpdate,
     canDelete, canAssign, canChangeStatus, canAddNotes, canViewAuditLogs, isStaff, currencyCode, priorities, statuses, availableTransitions,
     priorityOptions, statusOptions, transitionOptions, lineItems, subtotal, discountTotal, taxTotal, grandTotal, itemsChanged,
-    fetchOrders, fetchFilterOptions, fetchFormOptions, fetchOrderById, fetchOrderNotes, fetchOrderAuditLogs, loadOrderDetail, initializeForm,
+    fetchOrders, fetchFilterOptions, fetchFormOptions, searchOptions, loadMoreOptions, fetchOrderById, fetchOrderNotes, fetchOrderAuditLogs, fetchOrderActivity, loadOrderDetail, initializeForm,
     loadListPage, resetFilters, applyFilters, changePage, setSorting, addLineItem, removeLineItem, setLineProduct, setLineQuantity,
     validateStep, nextStep, previousStep, createOrder, updateOrder, submitWizard, changeOrderStatus,
     assignOrder, cancelOrder, addOrderNote, deleteOrder, canEditOrder, canDeleteOrder, getProduct,
