@@ -100,13 +100,6 @@ class OrderService
                 'remarks' => 'Order created',
             ]);
 
-            $this->auditLogService->record($order, 'order.created', null, [
-                'order_number' => $order->order_number,
-                'customer_id' => $order->customer_id,
-                'status' => $order->status,
-                'total_amount' => $order->total_amount,
-            ]);
-
             if ($order->assigned_to) {
                 $this->notifyOrderUsers($order, 'order.assigned', 'Order assigned to you', "{$order->order_number} has been assigned to you.", [$order->assigned_to]);
             }
@@ -146,11 +139,6 @@ class OrderService
                 'to_status' => $newStatus,
                 'changed_by' => auth()->id(),
                 'created_by' => auth()->id(),
-                'remarks' => $remarks,
-            ]);
-
-            $this->auditLogService->record($order, 'order.status_changed', ['status' => $oldStatus], [
-                'status' => $newStatus,
                 'remarks' => $remarks,
             ]);
 
@@ -247,8 +235,6 @@ class OrderService
             $order->update($data);
             $after = $order->fresh()->only(array_keys($before));
             $after['items'] = $order->items()->get(['product_id', 'product_name', 'sku', 'quantity', 'unit_price', 'line_total'])->toArray();
-            $this->auditLogService->record($order, 'order.updated', $before, $after);
-
             return $order->fresh();
         });
     }
@@ -266,7 +252,6 @@ class OrderService
             $order->deleted_by = $order->updated_by = auth()->id();
             $order->save();
             $order->delete();
-            $this->auditLogService->record($order, 'order.deleted', $before, null);
         });
     }
 
@@ -278,8 +263,6 @@ class OrderService
             $order->assigned_to = $assignedUserId;
             $order->updated_by = auth()->id();
             $order->save();
-            $this->auditLogService->record($order, 'order.assigned', $before, ['assigned_to' => $order->assigned_to]);
-
             if ($assignedUserId) {
                 $this->notifyOrderUsers(
                     $order,
