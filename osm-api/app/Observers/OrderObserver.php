@@ -16,6 +16,7 @@ class OrderObserver
         'currency',
         'subtotal',
         'discount_amount',
+        'tax_rate',
         'tax_amount',
         'total_amount',
     ];
@@ -71,7 +72,11 @@ class OrderObserver
                 ->toArray();
         }
 
-        $this->auditLogService->record($order, 'order.updated', $before, $after);
+        $action = in_array('assigned_to', $changedKeys, true) && count($changedKeys) === 1
+            ? 'order.assigned'
+            : (in_array('status', $changedKeys, true) && count($changedKeys) === 1 ? 'order.status_changed' : 'order.updated');
+
+        $this->auditLogService->record($order, $action, $before, $after);
     }
 
     /**

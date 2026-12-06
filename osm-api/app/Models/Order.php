@@ -8,17 +8,20 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use App\Observers\OrderObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[ObservedBy(OrderObserver::class)]
 class Order extends Model
 {
+    use HasFactory;
     use SoftDeletes;
     use TracksUserChanges;
 
-    protected $fillable = ['order_number', 'customer_id', 'assigned_to', 'order_date', 'status', 'priority', 'currency', 'subtotal', 'discount_amount', 'tax_amount', 'total_amount', 'customer_snapshot', 'notes', 'created_by', 'updated_by', 'deleted_by'];
+    protected $fillable = ['order_number', 'customer_id', 'assigned_to', 'order_date', 'status', 'priority', 'currency', 'subtotal', 'discount_amount', 'tax_rate', 'tax_amount', 'total_amount', 'customer_snapshot', 'notes', 'created_by', 'updated_by', 'deleted_by'];
 
     protected $appends = ['allowed_next_statuses', 'currency_symbol', 'locale'];
 
@@ -31,7 +34,7 @@ class Order extends Model
 
     protected function casts(): array
     {
-        return ['order_date' => 'datetime', 'customer_snapshot' => 'array', 'subtotal' => 'decimal:2', 'discount_amount' => 'decimal:2', 'tax_amount' => 'decimal:2', 'total_amount' => 'decimal:2'];
+        return ['order_date' => 'datetime', 'customer_snapshot' => 'array', 'subtotal' => 'decimal:2', 'discount_amount' => 'decimal:2', 'tax_rate' => 'decimal:4', 'tax_amount' => 'decimal:2', 'total_amount' => 'decimal:2'];
     }
 
     protected function currency(): Attribute
@@ -80,6 +83,11 @@ class Order extends Model
     public function statusHistories(): HasMany
     {
         return $this->hasMany(OrderStatusHistory::class)->orderBy('created_at');
+    }
+
+    public function latestStatusHistory(): HasOne
+    {
+        return $this->hasOne(OrderStatusHistory::class)->latestOfMany();
     }
 
     public function notesHistory(): HasMany

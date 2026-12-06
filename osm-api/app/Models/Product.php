@@ -33,7 +33,7 @@ class Product extends Model
 
     protected function casts(): array
     {
-        return ['unit_price' => 'decimal:2', 'stock_quantity' => 'decimal:3', 'is_active' => 'boolean'];
+        return ['unit_price' => 'decimal:2', 'stock_quantity' => 'integer', 'is_active' => 'boolean'];
     }
 
     protected function currency(): Attribute
