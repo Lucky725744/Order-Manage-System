@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Permission;
-use App\Services\AuditLogService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,8 +11,7 @@ use Illuminate\Validation\Rule;
 
 class PermissionController extends Controller
 {
-    public function __construct(private readonly AuditLogService $auditLogService) {}
-
+    
     public function index()
     {
         return ApiResponse::success(Permission::with('roles')->orderBy('name')->paginate(100), 'Permissions retrieved successfully');
@@ -28,8 +26,6 @@ class PermissionController extends Controller
         $data['created_by'] = $data['updated_by'] = auth()->id();
         $permission = DB::transaction(function () use ($data) {
             $permission = Permission::create($data);
-            $this->auditLogService->record($permission, 'permission.created', null, $permission->only(['name', 'slug', 'description']));
-
             return $permission;
         });
 
@@ -51,8 +47,6 @@ class PermissionController extends Controller
         $permission = DB::transaction(function () use ($permission, $data) {
             $before = $permission->only(['name', 'slug', 'description']);
             $permission->update($data);
-            $this->auditLogService->record($permission, 'permission.updated', $before, $permission->only(['name', 'slug', 'description']));
-
             return $permission;
         });
 
@@ -66,7 +60,6 @@ class PermissionController extends Controller
             $permission->deleted_by = $permission->updated_by = auth()->id();
             $permission->save();
             $permission->delete();
-            $this->auditLogService->record($permission, 'permission.deleted', $before, null);
         });
 
         return ApiResponse::success(null, 'Permission deleted successfully');
