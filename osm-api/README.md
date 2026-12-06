@@ -1,59 +1,39 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Order Management System API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Laravel API for order, customer, product, inventory, user, role, notification, and audit workflows. MySQL is the default runtime database. The frontend is in `../osm-frontend`.
 
-## About Laravel
+## Local setup
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+1. Install PHP dependencies with `composer install`.
+2. Copy `.env.example` to `.env`, create a MySQL database and user, then set `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD`.
+3. Set a local-only `SEED_ADMIN_PASSWORD`; the seeders intentionally have no shared default credential.
+4. Run `php artisan key:generate`, `php artisan migrate --seed`, then `php artisan serve`.
+5. Run `php artisan queue:work` for queued database notifications. Configure the scheduler/worker under a process manager in production.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+The seeded admin address defaults to `admin@example.test`. Seeded role accounts use the configured seed password. Do not use seeded credentials in a deployed environment.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Architecture
 
-## Learning Laravel
+API routes apply Sanctum authentication and permission middleware. Form Requests validate order writes and list query parameters; API Resources serialize order, customer, product, and user records. `OrderService` owns transactional order workflows, `InventoryService` reconciles stock, and `IdentifierSequenceService` allocates unique identifiers under row locks. Order activity notifications use the database channel and are queued after commit.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Inventory and pricing
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Creating an order immediately deducts its item quantities from available product stock and records reservation movements, including for draft orders. Editing a draft or pending order reconciles the prior reservation against its new lines. Cancellation releases the reservation and adds stock back. Completed orders keep the deduction as a fulfilled sale. These rules currently model available stock directly; there is no separate on-hand/reserved ledger.
 
-## Laravel Sponsors
+The API recalculates subtotal from database product prices, rejects discounts above subtotal, applies the submitted or configured tax rate to the discounted subtotal, and persists the computed totals. Frontend totals are previews only. Product stock is stored to three decimal places.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## API and tests
 
-### Premium Partners
+The bearer-token API contract is documented in [openapi.yaml](openapi.yaml). Tests use an in-memory SQLite database for fast workflow checks; production and development configuration use MySQL.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```sh
+php artisan test
+```
 
-## Contributing
+## Assessment seed data
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+`php artisan migrate --seed` creates the access-control catalog, sample role users, at least 100 customers, 50 products, and 500 orders with line items, status history, and notes. Set `SEED_ADMIN_PASSWORD` before seeding. Seeders add data to reach target counts and can be rerun safely.
 
-## Code of Conduct
+## Trade-offs and AI usage
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The implementation favors Laravel transactions, row locks, indexed relational filters, and ordinary paginated CRUD lists. Order activity uses cursor pagination. Search currently uses SQL `LIKE`, which is portable but is not an indexed full-text search; a dedicated search index is a future option for substantially larger catalogs. AI tools assisted with implementation and documentation drafting; code and behavior were reviewed and adjusted in the repository, and the automated suite should be run before submission.
