@@ -99,6 +99,7 @@ export const useOrderStore = defineStore('orders', () => {
   const canViewAuditLogs = computed(() => auth.hasPermission('can-view-audit-logs'))
   const isStaff = computed(() => auth.hasRole('staff'))
   const currencyCode = computed(() => currentOrder.value?.currency || systemOptions.currency.code)
+  const minimumOrderDate = computed(() => systemOptions.currentDate)
   const priorities = computed(() => systemOptions.priorities.map((option) => option.value))
   const statuses = computed(() => systemOptions.orderStatuses.map((option) => option.value))
   const priorityOptions = computed(() => systemOptions.priorityOptions)
@@ -337,7 +338,7 @@ export const useOrderStore = defineStore('orders', () => {
     formError.value = ''
     error.value = ''
     referencesError.value = ''
-    await systemOptions.fetchOptions()
+    await systemOptions.fetchOptions(mode === 'create')
     if (mode === 'edit' && orderId) {
       currentOrder.value = null
       const order = await fetchOrderById(orderId)
@@ -361,6 +362,7 @@ export const useOrderStore = defineStore('orders', () => {
     } else {
       currentOrder.value = null
       formData.value = emptyForm()
+      formData.value.order_date = systemOptions.currentDate
       formData.value.tax_rate = Number(systemOptions.taxRate || 0).toFixed(4)
     }
   }
@@ -437,6 +439,8 @@ export const useOrderStore = defineStore('orders', () => {
       if (discountTotal.value < 0 || discountTotal.value > subtotal.value) formError.value = 'Discount must be between zero and the subtotal.'
     } else if (step === 3 && !formData.value.order_date) {
       formError.value = 'Choose an order date.'
+    } else if (step === 3 && formMode.value === 'create' && formData.value.order_date < systemOptions.currentDate) {
+      formError.value = 'Order date cannot be in the past.'
     }
     if (formError.value) showToast({ severity: 'error', summary: 'Check the order details', detail: formError.value })
     return !formError.value
@@ -687,7 +691,7 @@ export const useOrderStore = defineStore('orders', () => {
     referencesLoading, referencesError, saving, workflowSaving, error, listError, formError, notice, formMode, formData,
     wizardStep, notes, auditLogs, activityEvents, activityHasMore, activityLoading, newNote, statusDraft, statusRemarks, assigneeDraft, canCreate, canUpdate,
     canDelete, canAssign, canChangeStatus, canAddNotes, canViewAuditLogs, isStaff, currencyCode, priorities, statuses, availableTransitions,
-    priorityOptions, statusOptions, transitionOptions, lineItems, subtotal, discountTotal, taxTotal, grandTotal, itemsChanged,
+    priorityOptions, statusOptions, transitionOptions, lineItems, subtotal, discountTotal, taxTotal, grandTotal, itemsChanged, minimumOrderDate,
     fetchOrders, fetchFilterOptions, fetchFormOptions, searchOptions, loadMoreOptions, fetchOrderById, fetchOrderNotes, fetchOrderAuditLogs, fetchOrderActivity, loadOrderDetail, initializeForm,
     loadListPage, resetFilters, applyFilters, changePage, setSorting, addLineItem, removeLineItem, setLineProduct, setLineQuantity,
     validateStep, nextStep, previousStep, createOrder, updateOrder, submitWizard, changeOrderStatus,

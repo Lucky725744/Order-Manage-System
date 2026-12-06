@@ -12,6 +12,7 @@ class SystemOptionsService
         return [
             'currency' => $this->currency(),
             'tax_rate' => (float) config('oms.tax_rate', 0),
+            'current_date' => now(config('app.timezone'))->toDateString(),
             'statuses' => [
                 'orders' => OrderStatusHelper::orderStatuses(),
                 'entities' => OrderStatusHelper::entityStatuses(),

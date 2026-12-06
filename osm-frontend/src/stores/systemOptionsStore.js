@@ -6,6 +6,13 @@ import { appConfig } from '@/config/appConfig'
 import { setCurrencyConfig } from '@/utils/currencyHelper'
 import { buildDropdownOptions, resolveStatusMeta, setStatusCatalog } from '@/utils/statusHelper'
 
+function localDateString() {
+  const date = new Date()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
 export const useSystemOptionsStore = defineStore('systemOptions', () => {
   const auth = useAuthStore()
   const currency = ref({
@@ -17,6 +24,7 @@ export const useSystemOptionsStore = defineStore('systemOptions', () => {
   const entityStatuses = ref([])
   const priorities = ref([])
   const taxRate = ref(0)
+  const currentDate = ref(localDateString())
   const transitions = ref({})
   const loaded = ref(false)
   const loading = ref(false)
@@ -41,6 +49,7 @@ export const useSystemOptionsStore = defineStore('systemOptions', () => {
     entityStatuses.value = Array.isArray(nextStatuses.entities) ? nextStatuses.entities : []
     priorities.value = Array.isArray(nextStatuses.priorities) ? nextStatuses.priorities : []
     taxRate.value = Number(data.tax_rate || 0)
+    currentDate.value = data.current_date || localDateString()
     transitions.value = nextStatuses.transitions && typeof nextStatuses.transitions === 'object' ? nextStatuses.transitions : {}
     loaded.value = true
 
@@ -58,6 +67,7 @@ export const useSystemOptionsStore = defineStore('systemOptions', () => {
     entityStatuses.value = []
     priorities.value = []
     taxRate.value = 0
+    currentDate.value = localDateString()
     transitions.value = {}
     loaded.value = false
     loading.value = false
@@ -125,6 +135,7 @@ export const useSystemOptionsStore = defineStore('systemOptions', () => {
     entityStatuses,
     priorities,
     taxRate,
+    currentDate,
     transitions,
     loaded,
     loading,

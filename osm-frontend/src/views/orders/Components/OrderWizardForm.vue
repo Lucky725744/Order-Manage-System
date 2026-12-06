@@ -1,9 +1,14 @@
 <script setup>
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useOrderStore } from '@/stores/orderStore'
 
 const router = useRouter()
 const store = useOrderStore()
+const minOrderDate = computed(() => {
+  const [year, month, day] = store.minimumOrderDate.split('-').map(Number)
+  return new Date(year, month - 1, day)
+})
 const steps = ['Customer', 'Products', 'Pricing', 'Assignment', 'Review']
 const stepTitles = ['Select customer', 'Choose products', 'Review pricing', 'Assignment and schedule', 'Review order']
 
@@ -125,7 +130,7 @@ async function submitOrder() {
           <label for="order-priority">Priority</label>
         </FloatLabel>
         <FloatLabel variant="on" class="w-full">
-          <DatePicker input-id="order-date" v-model="store.formData.order_date" date-format="yy-mm-dd" update-model-type="string" show-icon icon-display="input" class="w-full" input-class="w-full" />
+          <DatePicker input-id="order-date" v-model="store.formData.order_date" :min-date="store.formMode === 'create' ? minOrderDate : undefined" date-format="yy-mm-dd" update-model-type="string" show-icon icon-display="input" class="w-full" input-class="w-full" />
           <label for="order-date">Order date</label>
         </FloatLabel>
         <FloatLabel v-if="store.formMode === 'create' && store.canAddNotes" variant="on" class="w-full sm:col-span-2">

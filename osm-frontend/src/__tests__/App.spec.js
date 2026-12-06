@@ -95,5 +95,10 @@ describe('OMS frontend request state', () => {
     store.formData.items[0] = { product_id: 1, quantity: '1.1' }
     expect(store.validateStep(1)).toBe(false)
     expect(store.formError).toContain('whole-number quantity')
+
+    store.formMode = 'create'
+    store.formData.order_date = '2000-01-01'
+    expect(store.validateStep(3)).toBe(false)
+    expect(store.formError).toBe('Order date cannot be in the past.')
   })
 })
