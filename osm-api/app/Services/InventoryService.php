@@ -10,8 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 class InventoryService
 {
-    public function __construct(private readonly AuditLogService $auditLogService) {}
-
+   
     public function reserveForOrder(Order $order): void
     {
         $items = $order->items()->get(['product_id', 'quantity'])->toArray();
@@ -94,14 +93,6 @@ class InventoryService
                 'reason' => $reason,
                 'created_by' => auth()->id(),
             ]);
-
-            $this->auditLogService->record($movement, $delta > 0 ? 'inventory.reserved' : 'inventory.released', null, [
-                'order_id' => $order->id,
-                'product_id' => $product->id,
-                'quantity_delta' => $movement->quantity_delta,
-                'quantity_after' => $movement->quantity_after,
-                'reason' => $reason,
-            ]);
         }
     }
 
@@ -168,14 +159,6 @@ class InventoryService
                 'reason' => $reason,
                 'created_by' => auth()->id(),
             ]);
-
-            $this->auditLogService->record($movement, 'inventory.adjusted', null, [
-                'product_id' => $movement->product_id,
-                'quantity_delta' => $movement->quantity_delta,
-                'quantity_after' => $movement->quantity_after,
-                'reason' => $movement->reason,
-            ]);
-
             return $movement;
         });
     }
