@@ -4,15 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Services\AuditLogService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class OrderNoteController extends Controller
 {
-    public function __construct(private readonly AuditLogService $auditLogService) {}
-
+    
     public function index(Order $order)
     {
         $this->ensureStaffAssignment($order);
@@ -30,8 +28,6 @@ class OrderNoteController extends Controller
                 'updated_by' => auth()->id(),
                 'body' => $data['body'],
             ]);
-            $this->auditLogService->record($note, 'order.note_added', null, ['order_id' => $order->id, 'body' => $note->body]);
-
             return $note;
         });
 
@@ -46,7 +42,6 @@ class OrderNoteController extends Controller
             $note->deleted_by = $note->updated_by = auth()->id();
             $note->save();
             $note->delete();
-            $this->auditLogService->record($note, 'order.note_deleted', ['body' => $note->body], null);
         });
 
         return ApiResponse::success(null, 'Note deleted successfully');
