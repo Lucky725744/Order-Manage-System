@@ -55,7 +55,7 @@ useStoreToasts(store, [{ key: 'listError', summary: 'Customers could not be load
         :sort-order="store.filters.sortDir === 'asc' ? 1 : -1"
         
         striped-rows
-        class="min-w-[38rem] overflow-hidden"
+        class="overflow-hidden"
         @page="store.changePage($event.page + 1, $event.rows)"
         @sort="store.setSorting($event.sortField, $event.sortOrder)"
         @row-select="store.selectCustomerRow($event.data)"

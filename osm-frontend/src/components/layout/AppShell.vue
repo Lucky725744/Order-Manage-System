@@ -13,12 +13,12 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="app-shell">
+  <div class="app-shell min-h-dvh">
     <button v-if="mobileNavOpen" class="sidebar-backdrop" type="button" aria-label="Close navigation" @click="mobileNavOpen = false" />
     <AppSidebar :mobile-open="mobileNavOpen" @navigate="mobileNavOpen = false" />
-    <div class="workspace">
+    <div class="workspace min-w-0">
       <AppTopbar @toggle-navigation="mobileNavOpen = !mobileNavOpen" />
-      <main class="page-content"><slot /></main>
+      <main class="page-content min-h-dvh"><slot /></main>
     </div>
   </div>
 </template>

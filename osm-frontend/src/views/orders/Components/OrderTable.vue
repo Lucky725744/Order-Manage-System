@@ -40,7 +40,7 @@ const store = useOrderStore()
         :sort-order="store.filters.sortDir === 'asc' ? 1 : -1"
         
         striped-rows
-        class="orders-data-table min-w-[58rem] overflow-hidden"
+        class="orders-data-table overflow-hidden"
         @page="store.changePage($event.page + 1, $event.rows)"
         @sort="store.setSorting($event.sortField, $event.sortOrder)"
       >

@@ -25,7 +25,6 @@ const store = useRolePermissionStore()
         selection-mode="single"
         paginator
         striped-rows
-        class="min-w-[38rem] sm:min-w-0"
         @row-select="store.selectRole($event.data)"
       >
         <template #empty>

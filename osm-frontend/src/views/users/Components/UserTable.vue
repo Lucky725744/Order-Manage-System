@@ -26,7 +26,7 @@ const store = useUserStore()
     :total-records="store.pagination.total"
     
     striped-rows
-    class="user-crud-table min-w-[34rem] overflow-hidden sm:min-w-0"
+    class="user-crud-table overflow-hidden"
     @page="store.changePage($event.page + 1, $event.rows)"
     @row-select="store.openEditForm($event.data)"
   >

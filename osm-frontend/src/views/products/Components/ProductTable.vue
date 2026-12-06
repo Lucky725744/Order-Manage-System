@@ -54,7 +54,7 @@ useStoreToasts(store, [{ key: 'listError', summary: 'Products could not be loade
         :sort-order="store.filters.sortDir === 'asc' ? 1 : -1"
         
         striped-rows
-        class="min-w-[42rem] overflow-hidden"
+        class="overflow-hidden"
         @page="store.changePage($event.page + 1, $event.rows)"
         @sort="store.setSorting($event.sortField, $event.sortOrder)"
         @row-select="store.selectProductRow($event.data)"
