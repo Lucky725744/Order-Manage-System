@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Observers\PermissionObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use App\Models\Concerns\TracksUserChanges;
 use App\Models\Concerns\GeneratesSlug;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+#[ObservedBy(PermissionObserver::class)]
 class Permission extends Model
 {
     use SoftDeletes;

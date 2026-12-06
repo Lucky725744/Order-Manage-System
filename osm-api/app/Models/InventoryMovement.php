@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use App\Models\Concerns\TracksUserChanges;
+use App\Observers\InventoryMovementObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+#[ObservedBy(InventoryMovementObserver::class)]
 class InventoryMovement extends Model
 {
     use TracksUserChanges;

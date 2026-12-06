@@ -3,86 +3,127 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\CustomerIndexRequest;
+use App\Http\Requests\Api\StoreCustomerRequest;
+use App\Http\Requests\Api\UpdateCustomerRequest;
+use App\Http\Resources\Api\CustomerResource;
 use App\Models\Customer;
-use App\Services\AuditLogService;
+use App\Models\IdentifierSequence;
+use App\Services\SystemOptionsService;
+use App\Services\IdentifierSequenceService;
 use App\Support\ApiResponse;
-use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 class CustomerController extends Controller
 {
-    public function __construct(private readonly AuditLogService $auditLogService) {}
+    public function __construct(
+        private readonly SystemOptionsService $systemOptionsService,
+        private readonly IdentifierSequenceService $sequences,
+    ) {}
 
-    public function index(Request $request)
+    public function index(CustomerIndexRequest $request)
     {
-        $customers = Customer::query()
-            ->when($request->filled('search'), fn ($query) => $query->where(function ($query) use ($request) {
-                $term = '%'.$request->string('search')->trim().'%';
-                $query->where('name', 'like', $term)->orWhere('email', 'like', $term)->orWhere('customer_number', 'like', $term);
-            }))
-            ->when($request->has('is_active'), fn ($query) => $query->where('is_active', $request->boolean('is_active')))
-            ->latest('id')->paginate(max(1, min($request->integer('per_page', 15), 100)));
+        $filters = $request->validated();
 
-        return ApiResponse::success($customers, 'Customers retrieved successfully');
+        $customers = Customer::query()
+            ->when(! empty($filters['search']), fn ($query) => $query->where(function ($query) use ($filters) {
+                $term = '%'.trim($filters['search']).'%';
+                $query->where('name', 'like', $term)
+                    ->orWhere('email', 'like', $term)
+                    ->orWhere('mobile', 'like', $term)
+                    ->orWhere('customer_number', 'like', $term);
+            }))
+            ->when(array_key_exists('is_active', $filters), fn ($query) => $query->where('is_active', $filters['is_active']))
+            ->orderBy($filters['sort_by'] ?? 'created_at', $filters['sort_dir'] ?? 'desc')
+            ->orderBy('id', $filters['sort_dir'] ?? 'desc')
+            ->paginate($filters['per_page'] ?? 15);
+
+        return ApiResponse::success(CustomerResource::collection($customers), 'Customers retrieved successfully');
     }
 
-    public function store(Request $request)
+    public function store(StoreCustomerRequest $request)
     {
-        $data = $request->validate([
-            'customer_number' => ['required', 'string', 'max:255', 'unique:customers,customer_number'],
-            'name' => ['required', 'string', 'max:255'], 'email' => ['nullable', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:20'], 'company_name' => ['nullable', 'string', 'max:255'],
-            'billing_address' => ['nullable', 'array'], 'shipping_address' => ['nullable', 'array'], 'is_active' => ['sometimes', 'boolean'],
-        ]);
-        $data['created_by'] = $data['updated_by'] = auth()->id();
-        $customer = DB::transaction(function () use ($data) {
-            $customer = Customer::create($data);
-            $this->auditLogService->record($customer, 'customer.created', null, $customer->only(['customer_number', 'name', 'email', 'phone', 'company_name']));
+        $data = $request->validated();
 
+        $data['mobile'] = $data['phone'] ?? null;
+        unset($data['phone']);
+        $data['created_by'] = $data['updated_by'] = auth()->id();
+
+        $customer = DB::transaction(function () use ($data) {
+            $data['customer_number'] = $this->generateCustomerNumber();
+            $customer = Customer::create($data);
             return $customer;
         });
 
-        return ApiResponse::success($customer, 'Customer created successfully', 201);
+        return ApiResponse::success(CustomerResource::make($customer), 'Customer created successfully', 201);
     }
 
     public function show(Customer $customer)
     {
-        $customer->loadCount('orders')->load(['orders' => fn ($query) => $query->latest()->limit(10)]);
-        return ApiResponse::success($customer, 'Customer retrieved successfully');
+        $customer->loadCount([
+            'orders',
+            'orders as pending_orders_count' => fn (Builder $query) => $query->where('status', 'pending'),
+            'orders as completed_orders_count' => fn (Builder $query) => $query->where('status', 'completed'),
+            'orders as cancelled_orders_count' => fn (Builder $query) => $query->where('status', 'cancelled'),
+        ])->loadSum('orders', 'total_amount')->load(['orders' => fn ($query) => $query->latest()->limit(10)]);
+
+        $currency = $this->systemOptionsService->currencyCode();
+        $totalOrderValue = $customer->orders_sum_total_amount ?? '0.00';
+        $customer->setAttribute('currency', $currency);
+        $customer->setAttribute('currency_symbol', $this->systemOptionsService->currencySymbol());
+        $customer->setAttribute('locale', $this->systemOptionsService->locale());
+        $customer->setAttribute('total_order_value', $totalOrderValue);
+        $customer->setAttribute('order_value_by_currency', [[
+            'currency' => $currency,
+            'total' => $totalOrderValue,
+        ]]);
+
+        return ApiResponse::success(CustomerResource::make($customer), 'Customer retrieved successfully');
     }
 
-    public function update(Request $request, Customer $customer)
+    public function update(UpdateCustomerRequest $request, Customer $customer)
     {
-        $data = $request->validate([
-            'customer_number' => ['sometimes', 'required', 'string', 'max:255', Rule::unique('customers', 'customer_number')->ignore($customer->id)],
-            'name' => ['sometimes', 'required', 'string', 'max:255'], 'email' => ['sometimes', 'nullable', 'email', 'max:255'],
-            'phone' => ['sometimes', 'nullable', 'string', 'max:20'], 'company_name' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'billing_address' => ['sometimes', 'nullable', 'array'], 'shipping_address' => ['sometimes', 'nullable', 'array'], 'is_active' => ['sometimes', 'boolean'],
-        ]);
-        $data['updated_by'] = auth()->id();
-        $customer = DB::transaction(function () use ($customer, $data) {
-            $before = $customer->only(['customer_number', 'name', 'email', 'phone', 'company_name', 'is_active']);
-            $customer->update($data);
-            $this->auditLogService->record($customer, 'customer.updated', $before, $customer->only(array_keys($before)));
+        $data = $request->validated();
 
+        if (array_key_exists('phone', $data)) {
+            $data['mobile'] = $data['phone'];
+            unset($data['phone']);
+        }
+
+        $data['updated_by'] = auth()->id();
+
+        $customer = DB::transaction(function () use ($customer, $data) {
+            $customer->update($data);
             return $customer;
         });
 
-        return ApiResponse::success($customer, 'Customer updated successfully');
+        return ApiResponse::success(CustomerResource::make($customer), 'Customer updated successfully');
     }
 
     public function destroy(Customer $customer)
     {
         DB::transaction(function () use ($customer) {
-            $before = $customer->only(['is_active']);
             $customer->is_active = false;
             $customer->deleted_by = $customer->updated_by = auth()->id();
             $customer->save();
             $customer->delete();
-            $this->auditLogService->record($customer, 'customer.deleted', $before, ['is_active' => false]);
         });
 
         return ApiResponse::success(null, 'Customer deactivated successfully');
+    }
+
+    private function generateCustomerNumber(): string
+    {
+        $prefix = 'CUS-';
+        $initial = 1;
+        if (! IdentifierSequence::query()->whereKey('customer-number')->exists()) {
+            $latestNumber = Customer::withTrashed()->where('customer_number', 'like', $prefix.'%')->max('customer_number');
+            if ($latestNumber && preg_match('/^'.preg_quote($prefix, '/').'([0-9]+)$/', $latestNumber, $matches)) {
+                $initial = (int) $matches[1] + 1;
+            }
+        }
+
+        return sprintf('%s%06d', $prefix, $this->sequences->next('customer-number', $initial));
     }
 }

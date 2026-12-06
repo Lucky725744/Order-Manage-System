@@ -19,7 +19,7 @@ return new class extends Migration
             $table->dateTime('order_date')->index();
             $table->string('status', 24)->default('draft');
             $table->string('priority', 16)->default('normal');
-            $table->char('currency', 3)->default('USD');
+            $table->char('currency', 3)->default('INR');
             $table->decimal('subtotal', 12, 2)->default(0);
             $table->decimal('discount_amount', 12, 2)->default(0);
             $table->decimal('tax_amount', 12, 2)->default(0);
