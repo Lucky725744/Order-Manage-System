@@ -13,9 +13,9 @@ const attrs = useAttrs()
       scrollable
       :rows="10"
       :rowsPerPageOptions="[10, 25, 50, 100]"
-      paginatorTemplate="RowsPerPageDropdown FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink"
+      paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown"
       v-bind="attrs"
-      :class="['app-data-table w-full', attrs.class]"
+      :class="['app-data-table w-full min-w-[640px]', attrs.class]"
     >
       <template v-for="(_, name) in $slots" #[name]="slotProps">
         <slot :name="name" v-bind="slotProps || {}" />
