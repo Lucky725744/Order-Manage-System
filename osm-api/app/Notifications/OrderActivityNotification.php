@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
@@ -24,7 +25,19 @@ class OrderActivityNotification extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['database', 'mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        return (new MailMessage)
+            ->subject($this->title.': '.$this->orderNumber)
+            ->greeting($this->title)
+            ->line($this->message)
+            ->line('Status: '.ucfirst($this->status))
+            ->line('Priority: '.ucfirst($this->priority))
+            ->action('View order', rtrim(config('app.frontend_url'), '/').'/orders/'.$this->orderId)
+            ->line('You received this email because you are associated with this order.');
     }
 
     public function toDatabase(object $notifiable): array

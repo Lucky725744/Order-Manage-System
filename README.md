@@ -58,7 +58,7 @@ The frontend environment variable `VITE_API_BASE_URL` should point to the API, n
 
 ### Environment configuration
 
-The tracked examples are `osm-api/.env.example` and `osm-frontend/.env.example`. The API example is configured for MySQL. Keep real credentials, application keys, and tokens in local environment files or a secret manager; never commit them.
+The tracked examples are `osm-api/.env.example` and `osm-frontend/.env.example`. The API example is configured for MySQL and SMTP. Set `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SCHEME`, and `MAIL_FROM_ADDRESS` in `osm-api/.env` to the values from your mail provider, and set `FRONTEND_URL` to the frontend's public base URL. The example SMTP host (`127.0.0.1:2525`) is suitable for a local mail catcher; it will not deliver public email unless a mail service is listening there. Keep real credentials, application keys, and tokens in local environment files or a secret manager; never commit them.
 
 ## Authentication and authorization
 
@@ -153,7 +153,7 @@ All of these endpoints require authentication as well as the listed permission.
 - Order item quantities and product stock are integers.
 - The API calculates subtotal, discount, tax, and grand total. Never use client-supplied totals as authoritative values.
 - Inventory reservation/release behavior is described above; inventory movements provide a trace of stock changes.
-- Notifications are dispatched after the database transaction commits and use Laravel's configured queue connection. Run a queue worker in local development and production.
+- Order assignment and status activity notifications use both Laravel's database channel and email. In-app notifications appear in the authenticated user's notification list; email is sent to the notified user's account address and includes a link to the order. Configure SMTP as described above to deliver real email. Notifications are queued after the database transaction commits, so run a queue worker in local development and production.
 - Generated identifiers use a database-backed sequence so concurrent requests do not depend on scanning and incrementing the latest text identifier.
 
 ## Tests and build checks

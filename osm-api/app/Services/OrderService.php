@@ -175,6 +175,8 @@ class OrderService
                 throw ValidationException::withMessages(['order' => 'Only draft or pending orders can be edited.']);
             }
 
+            $previousAssigneeId = $order->assigned_to ? (int) $order->assigned_to : null;
+
             $previousItems = $order->items()->get(['product_id', 'product_name', 'sku', 'quantity', 'unit_price', 'line_total']);
             if (isset($data['customer_id'])) {
                 $customer = Customer::query()->where('is_active', true)->findOrFail($data['customer_id']);
@@ -268,6 +270,18 @@ class OrderService
 
             $data['updated_by'] = auth()->id();
             $order->update($data);
+
+            $newAssigneeId = $order->assigned_to ? (int) $order->assigned_to : null;
+            if (array_key_exists('assigned_to', $data) && $newAssigneeId && $newAssigneeId !== $previousAssigneeId) {
+                $this->notifyOrderUsers(
+                    $order,
+                    'order.assigned',
+                    'Order assigned to you',
+                    "{$order->order_number} has been assigned to you.",
+                    [$newAssigneeId],
+                );
+            }
+
             return $order->fresh();
         });
     }
