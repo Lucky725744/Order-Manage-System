@@ -11,23 +11,12 @@ class CustomerSeeder extends Seeder
 {
     public function run(): void
     {
-        $count = 25;
+        $count = max(0, 100 - Customer::withTrashed()->count());
         $creatorId = User::query()->value('id');
         $prefix = 'CUS-';
 
         DB::transaction(function () use ($count, $creatorId, $prefix) {
-            $latestNumber = Customer::query()
-                ->withTrashed()
-                ->where('customer_number', 'regexp', '^'.$prefix.'[0-9]+$')
-                ->orderByRaw('CAST(SUBSTRING(customer_number, ?) AS UNSIGNED) DESC', [strlen($prefix) + 1])
-                ->value('customer_number');
-
-            $nextSequence = 1;
-
-            if ($latestNumber && preg_match('/^'.preg_quote($prefix, '/').'(\d+)$/', $latestNumber, $matches)) {
-                $nextSequence = ((int) $matches[1]) + 1;
-            }
-
+            $nextSequence = Customer::withTrashed()->count() + 1;
             for ($i = 0; $i < $count; $i++) {
                 $customerNumber = sprintf('%s%06d', $prefix, $nextSequence + $i);
 

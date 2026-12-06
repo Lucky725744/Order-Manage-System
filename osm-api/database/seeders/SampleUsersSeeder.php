@@ -17,22 +17,26 @@ class SampleUsersSeeder extends Seeder
             [
                 'role_slug' => 'admin',
                 'name' => 'System Admin',
-                'email' => 'admin@oms.local',
-                'password' => 'Password@123',
+                'email' => $adminConfig['email'],
+                'password' => $adminConfig['password'],
             ],
             [
                 'role_slug' => 'manager',
                 'name' => 'Operations Manager',
                 'email' => 'manager@oms.local',
-                'password' => 'Password@123',
+                'password' => $adminConfig['password'],
             ],
             [
                 'role_slug' => 'staff',
                 'name' => 'Order Staff',
                 'email' => 'staff@oms.local',
-                'password' => 'Password@123',
+                'password' => $adminConfig['password'],
             ],
         ];
+
+        if (blank($adminConfig['password'])) {
+            throw new \RuntimeException('Set SEED_ADMIN_PASSWORD before running the sample user seeder.');
+        }
 
         DB::transaction(function () use ($users) {
             foreach ($users as $item) {

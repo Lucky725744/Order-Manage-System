@@ -11,22 +11,18 @@ class SampleProductsSeeder extends Seeder
 {
     public function run(): void
     {
-        $count = 30;
+        $activeCount = Product::query()->where('is_active', true)->count();
+        $count = max(0, 50 - $activeCount);
         $creatorId = User::query()->value('id');
         $prefix = 'SKU-';
 
+        if ($count === 0) {
+            $this->command?->info('Product seed skipped: the database already has at least 50 active products.');
+            return;
+        }
+
         DB::transaction(function () use ($count, $creatorId, $prefix) {
-            $latestSku = Product::query()
-                ->withTrashed()
-                ->where('sku', 'regexp', '^'.$prefix.'[0-9]+$')
-                ->orderByRaw('CAST(SUBSTRING(sku, ?) AS UNSIGNED) DESC', [strlen($prefix) + 1])
-                ->value('sku');
-
-            $nextSequence = 1;
-
-            if ($latestSku && preg_match('/^'.preg_quote($prefix, '/').'(\d+)$/', $latestSku, $matches)) {
-                $nextSequence = ((int) $matches[1]) + 1;
-            }
+            $nextSequence = Product::withTrashed()->count() + 1;
 
             $created = 0;
             $offset = 0;
@@ -43,6 +39,7 @@ class SampleProductsSeeder extends Seeder
 
                 $attributes = $factory->make([
                     'sku' => $sku,
+                    'is_active' => true,
                     'created_by' => $creatorId,
                     'updated_by' => $creatorId,
                 ])->getAttributes();
@@ -63,5 +60,7 @@ class SampleProductsSeeder extends Seeder
                 $created++;
             }
         });
+
+        $this->command?->info("Created {$count} active sample products.");
     }
 }

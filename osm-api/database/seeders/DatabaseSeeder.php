@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             SampleUsersSeeder::class,
             CustomerSeeder::class,
             SampleProductsSeeder::class,
+            OrderSeeder::class,
         ]);
     }
 }
