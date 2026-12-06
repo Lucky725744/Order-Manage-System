@@ -4,10 +4,13 @@ namespace App\Models;
 
 use App\Models\Concerns\TracksUserChanges;
 use App\Models\Concerns\GeneratesSlug;
+use App\Observers\RoleObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+#[ObservedBy(RoleObserver::class)]
 class Role extends Model
 {
     use SoftDeletes;

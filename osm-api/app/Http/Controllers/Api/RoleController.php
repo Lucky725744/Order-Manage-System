@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Role;
-use App\Services\AuditLogService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +11,6 @@ use Illuminate\Validation\Rule;
 
 class RoleController extends Controller
 {
-    public function __construct(private readonly AuditLogService $auditLogService) {}
 
     public function index()
     {
@@ -32,8 +30,6 @@ class RoleController extends Controller
         $role = DB::transaction(function () use ($data, $ids) {
             $role = Role::create($data);
             $role->permissions()->sync($this->permissionPivotData($ids));
-            $this->auditLogService->record($role, 'role.created', null, $role->only(['name', 'slug', 'description']));
-
             return $role->load('permissions');
         });
 
@@ -68,8 +64,6 @@ class RoleController extends Controller
             $role->update($data);
             $after = $role->only(['name', 'slug', 'description']);
             $after['permission_ids'] = $role->permissions()->pluck('permissions.id')->all();
-            $this->auditLogService->record($role, 'role.updated', $before, $after);
-
             return $role->load('permissions');
         });
 
@@ -83,7 +77,6 @@ class RoleController extends Controller
             $role->deleted_by = $role->updated_by = auth()->id();
             $role->save();
             $role->delete();
-            $this->auditLogService->record($role, 'role.deleted', $before, null);
         });
 
         return ApiResponse::success(null, 'Role deleted successfully');
