@@ -1,0 +1,17 @@
+[
+  { "name": "can manage users", "description": "Create, update, and deactivate users." },
+  { "name": "can manage roles", "description": "Create, update, and deactivate roles." },
+  { "name": "can manage permissions", "description": "Create, update, and deactivate permissions." },
+  { "name": "can manage customers", "description": "Create, update, and deactivate customers." },
+  { "name": "can manage products", "description": "Create, update, and deactivate products." },
+  { "name": "can view orders", "description": "View orders and related customer and product information." },
+  { "name": "can create orders", "description": "Create new orders." },
+  { "name": "can update orders", "description": "Update draft and pending orders." },
+  { "name": "can delete orders", "description": "Delete draft and pending orders." },
+  { "name": "can assign orders", "description": "Assign orders to users." },
+  { "name": "can change order status", "description": "Advance or cancel orders through the lifecycle." },
+  { "name": "can add order notes", "description": "Add notes to orders." },
+  { "name": "can view reports", "description": "View dashboards and reports." },
+  { "name": "can view audit logs", "description": "View system audit history." },
+  { "name": "can adjust inventory", "description": "Record inventory stock adjustments." }
+]

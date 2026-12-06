@@ -1,0 +1,29 @@
+[
+  {
+    "name": "Admin",
+    "description": "Full access to the order management system.",
+    "permissions": ["*"]
+  },
+  {
+    "name": "Manager",
+    "description": "Manage orders and view reports without managing system users or permissions.",
+    "permissions": [
+      "can view orders",
+      "can create orders",
+      "can update orders",
+      "can assign orders",
+      "can change order status",
+      "can add order notes",
+      "can view reports"
+    ]
+  },
+  {
+    "name": "Staff",
+    "description": "Work on assigned orders and add order notes.",
+    "permissions": [
+      "can view orders",
+      "can change order status",
+      "can add order notes"
+    ]
+  }
+]
