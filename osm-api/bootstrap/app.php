@@ -38,7 +38,12 @@ return Application::configure(basePath: dirname(__DIR__))
                     ? $messages[0]
                     : ($messages ?: 'The given data was invalid.');
 
-                return ApiResponse::success(null, $message, 422);
+                return response()->json([
+                    'success' => false,
+                    'message' => $message,
+                    'errors' => $exception->errors(),
+                    'data' => null,
+                ], 422);
             }
 
             if ($exception instanceof AuthenticationException) {

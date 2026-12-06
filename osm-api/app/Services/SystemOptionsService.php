@@ -11,6 +11,7 @@ class SystemOptionsService
     {
         return [
             'currency' => $this->currency(),
+            'tax_rate' => (float) config('oms.tax_rate', 0),
             'statuses' => [
                 'orders' => OrderStatusHelper::orderStatuses(),
                 'entities' => OrderStatusHelper::entityStatuses(),
