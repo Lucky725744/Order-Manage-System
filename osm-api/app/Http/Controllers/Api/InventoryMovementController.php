@@ -18,7 +18,7 @@ class InventoryMovementController extends Controller
     public function storeAdjustment(Request $request, Product $product, InventoryService $inventoryService)
     {
         $data = $this->validateRequest($request, [
-            'quantity_delta' => ['required', 'numeric', 'decimal:0,3', 'not_in:0'],
+            'quantity_delta' => ['required', 'integer', 'not_in:0'],
             'reason' => ['required', 'string', 'max:255'],
         ]);
         $movement = $inventoryService->adjust($product, (string) $data['quantity_delta'], $data['reason']);

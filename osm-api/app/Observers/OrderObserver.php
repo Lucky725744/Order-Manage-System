@@ -38,6 +38,18 @@ class OrderObserver
         ]);
     }
 
+    public function saving(Order $order): void
+    {
+        if ($order->itemsUpdated && ! $order->isDirty()) {
+            $this->auditLogService->record(
+                $order,
+                'order.items_updated',
+                ['items' => $order->previousItems],
+                ['items' => $order->items()->get(['product_id', 'product_name', 'sku', 'quantity', 'unit_price', 'line_total'])->toArray()],
+            );
+        }
+    }
+
     /**
      * Handle the Order "updated" event.
      */
@@ -72,9 +84,11 @@ class OrderObserver
                 ->toArray();
         }
 
-        $action = in_array('assigned_to', $changedKeys, true) && count($changedKeys) === 1
-            ? 'order.assigned'
-            : (in_array('status', $changedKeys, true) && count($changedKeys) === 1 ? 'order.status_changed' : 'order.updated');
+        $action = $itemsUpdated
+            ? 'order.items_updated'
+            : (in_array('assigned_to', $changedKeys, true) && count($changedKeys) === 1
+                ? 'order.assigned'
+                : (in_array('status', $changedKeys, true) && count($changedKeys) === 1 ? 'order.status_changed' : 'order.updated'));
 
         $this->auditLogService->record($order, $action, $before, $after);
     }

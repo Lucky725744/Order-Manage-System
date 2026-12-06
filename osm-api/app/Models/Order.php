@@ -17,6 +17,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[ObservedBy(OrderObserver::class)]
 class Order extends Model
 {
+    public bool $itemsUpdated = false;
+
+    public array $previousItems = [];
+
     use HasFactory;
     use SoftDeletes;
     use TracksUserChanges;

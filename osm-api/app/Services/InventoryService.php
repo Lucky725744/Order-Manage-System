@@ -80,7 +80,7 @@ class InventoryService
             }
 
             $updatedStock = $stock - $delta;
-            $product->stock_quantity = number_format($updatedStock / 1000, 3, '.', '');
+            $product->stock_quantity = intdiv($updatedStock, 1000);
             $product->updated_by = auth()->id();
             $product->save();
 
@@ -145,7 +145,7 @@ class InventoryService
                 throw ValidationException::withMessages(['quantity_delta' => 'Stock cannot be reduced below zero.']);
             }
 
-            $newStock = number_format($newStockMilli / 1000, 3, '.', '');
+            $newStock = intdiv($newStockMilli, 1000);
             $quantityDelta = number_format($deltaMilli / 1000, 3, '.', '');
             $product->stock_quantity = $newStock;
             $product->updated_by = auth()->id();

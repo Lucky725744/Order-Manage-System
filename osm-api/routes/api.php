@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\InventoryMovementController;
 use App\Http\Controllers\Api\MetaController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\OrderActivityController;
 use App\Http\Controllers\Api\OrderNoteController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PermissionController;
@@ -55,6 +56,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('orders/{order}/notes', [OrderNoteController::class, 'index'])->middleware('can:can-view-orders');
     Route::post('orders/{order}/notes', [OrderNoteController::class, 'store'])->middleware('can:can-add-order-notes');
+    Route::get('orders/{order}/activity', [OrderActivityController::class, 'index'])->middleware('can:can-view-orders');
     Route::get('products/{product}/inventory-movements', [InventoryMovementController::class, 'index'])->middleware('can:can-manage-products');
     Route::post('products/{product}/inventory-adjustments', [InventoryMovementController::class, 'storeAdjustment'])->middleware('can:can-adjust-inventory');
     Route::get('audit-logs', [AuditLogController::class, 'index'])->middleware('can:can-view-audit-logs');
