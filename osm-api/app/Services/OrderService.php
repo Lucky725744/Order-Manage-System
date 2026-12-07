@@ -7,10 +7,10 @@ use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Models\IdentifierSequence;
 use App\Models\Product;
-use App\Models\User;
-use App\Notifications\OrderActivityNotification;
+use App\Events\OrderActivityOccurred;
 use App\Support\OrderStatusHelper;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 
 class OrderService
@@ -324,26 +324,7 @@ class OrderService
 
     private function notifyOrderUsers(Order $order, string $action, string $title, string $message, array $recipientIds): void
     {
-        $recipientIds = collect($recipientIds)
-            ->filter()
-            ->unique()
-            ->reject(fn (int $recipientId) => $recipientId === auth()->id());
-
-        if ($recipientIds->isEmpty()) {
-            return;
-        }
-
-        User::query()->whereIn('id', $recipientIds)->get()->each(
-            fn (User $user) => $user->notify(new OrderActivityNotification(
-                $action,
-                $title,
-                $message,
-                $order->id,
-                $order->order_number,
-                $order->status,
-                $order->priority,
-            )),
-        );
+        Event::dispatch(new OrderActivityOccurred($order, $action, $title, $message, $recipientIds));
     }
 
     private function generateOrderNumber(): string
