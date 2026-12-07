@@ -130,7 +130,7 @@ Order list query parameters include:
 
 - `search`: order number, customer, product, or assigned employee text search
 - `status`, `priority`, `customer_id`, `assigned_to`, `date_from`, and `date_to`
-- `sort_by`: `order_date`, `total_amount`, `status`, `priority`, or `customer_id`
+- `sort_by`: `created_at`, `order_date`, `total_amount`, `status`, `priority`, or `customer_id`; defaults to newest created first
 - `sort_dir`: `asc` or `desc`; `per_page` controls page size (maximum 100)
 
 Order creation accepts `customer_id`, `order_date`, `items` (each with `product_id` and positive integer `quantity`), and optional assignment, priority, discount, tax rate, and notes. The order date must be today or a future date. Updating can supply the same editable fields and optionally a replacement `items` array. The server validates permissions, lifecycle rules, product availability, stock, and all monetary calculations.
