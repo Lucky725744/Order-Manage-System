@@ -48,8 +48,8 @@ class OrderController extends Controller
             ->when(! empty($filters['assigned_to']), fn (Builder $query) => $query->where('assigned_to', $filters['assigned_to']))
             ->when(! empty($filters['date_from']), fn (Builder $query) => $query->where('order_date', '>=', $filters['date_from'].' 00:00:00'))
             ->when(! empty($filters['date_to']), fn (Builder $query) => $query->where('order_date', '<', \Illuminate\Support\Carbon::parse($filters['date_to'])->addDay()->startOfDay()))
-            ->when(($filters['sort'] ?? 'order_date') === 'customer_id', fn (Builder $query) => $query->orderBy(Customer::select('name')->whereColumn('customers.id', 'orders.customer_id'), $filters['direction'] ?? 'desc'))
-            ->when(($filters['sort'] ?? 'order_date') !== 'customer_id', fn (Builder $query) => $query->orderBy($filters['sort'] ?? 'order_date', $filters['direction'] ?? 'desc'))
+            ->when(($filters['sort'] ?? 'created_at') === 'customer_id', fn (Builder $query) => $query->orderBy(Customer::select('name')->whereColumn('customers.id', 'orders.customer_id'), $filters['direction'] ?? 'desc'))
+            ->when(($filters['sort'] ?? 'created_at') !== 'customer_id', fn (Builder $query) => $query->orderBy($filters['sort'] ?? 'created_at', $filters['direction'] ?? 'desc'))
             ->orderBy('orders.id', $filters['direction'] ?? 'desc')
             ->paginate($filters['per_page'] ?? 15);
 

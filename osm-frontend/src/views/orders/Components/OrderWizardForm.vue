@@ -63,7 +63,6 @@ async function submitOrder() {
           <Dropdown id="order-customer" v-model="store.formData.customer_id" :options="store.customers" option-label="name" option-value="id" filter class="w-full" @filter="store.searchOptions('customers', $event.value)" />
           <label for="order-customer">Customer</label>
         </FloatLabel>
-        <Button v-if="store.optionHasMore.customers" label="Load more customers" text size="small" @click="store.loadMoreOptions('customers')" />
         <div v-if="store.formMode === 'edit'" class="rounded-lg bg-surface-50 p-4 text-sm text-surface-600 dark:bg-surface-800 dark:text-surface-300 sm:col-span-2">
           Editing is available for draft and pending orders. Existing order lines are shown in the next step.
         </div>
@@ -81,7 +80,6 @@ async function submitOrder() {
               <Dropdown :id="`order-product-${index}`" :model-value="item.product_id" :options="store.products" option-label="name" option-value="id" filter class="w-full" @filter="store.searchOptions('products', $event.value)" @update:model-value="store.setLineProduct(index, $event)" />
               <label :for="`order-product-${index}`">Product</label>
             </FloatLabel>
-            <Button v-if="store.optionHasMore.products" label="Load more products" text size="small" @click="store.loadMoreOptions('products')" />
             <FloatLabel variant="on" class="w-full">
               <InputText :id="`order-quantity-${index}`" :model-value="item.quantity" class="w-full" type="number" min="1" step="1" @update:model-value="store.setLineQuantity(index, $event)" />
               <label :for="`order-quantity-${index}`">Quantity</label>

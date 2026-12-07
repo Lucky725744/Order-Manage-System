@@ -81,6 +81,9 @@ const store = useOrderStore()
         <Column field="order_date" header="Order date" sortable style="min-width: 10rem">
           <template #body="{ data: order }"><span class="text-sm text-surface-500">{{ store.formatDate(order.order_date, true) }}</span></template>
         </Column>
+        <Column field="created_at" header="Created at" sortable style="min-width: 10rem">
+          <template #body="{ data: order }"><span class="text-sm text-surface-500">{{ store.formatDate(order.created_at, true) }}</span></template>
+        </Column>
         <Column header="Actions" style="min-width: 11rem">
           <template #body="{ data: order }">
             <div class="flex items-center gap-1">

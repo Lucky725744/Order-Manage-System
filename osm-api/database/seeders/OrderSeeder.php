@@ -9,6 +9,7 @@ use App\Models\OrderNote;
 use App\Models\OrderStatusHistory;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\OrderNumberService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -19,6 +20,7 @@ class OrderSeeder extends Seeder
         $customers = Customer::query()->get();
         $products = Product::query()->get();
         $users = User::query()->get();
+        $orderNumbers = app(OrderNumberService::class);
         $existingOrders = Order::withTrashed()->count();
         $remaining = max(0, 500 - $existingOrders);
         $statuses = ['draft', 'pending', 'confirmed', 'processing', 'ready', 'completed', 'cancelled'];
@@ -42,9 +44,9 @@ class OrderSeeder extends Seeder
             $subtotal = round((float) $product->unit_price * $quantity, 2);
             $date = now()->subDays($index % 365)->subMinutes($index);
 
-            DB::transaction(function () use ($index, $existingOrders, $customer, $product, $user, $status, $statusPaths, $priorities, $quantity, $subtotal, $date) {
+            DB::transaction(function () use ($index, $orderNumbers, $customer, $product, $user, $status, $statusPaths, $priorities, $quantity, $subtotal, $date) {
                 $order = Order::create([
-                    'order_number' => 'SEED-'.str_pad((string) ($existingOrders + $index + 1), 7, '0', STR_PAD_LEFT),
+                    'order_number' => $orderNumbers->next(),
                     'customer_id' => $customer->id,
                     'assigned_to' => $user->id,
                     'order_date' => $date,

@@ -61,7 +61,7 @@ export const useOrderStore = defineStore('orders', () => {
     assigneeId: null,
     dateFrom: '',
     dateTo: '',
-    sortBy: 'order_date',
+    sortBy: 'created_at',
     sortDir: 'desc',
   })
   const pagination = ref({ currentPage: 1, perPage: DEFAULT_PER_PAGE, total: 0 })
@@ -370,7 +370,7 @@ export const useOrderStore = defineStore('orders', () => {
   function resetFilters() {
     filters.value = {
       search: '', status: null, priority: null, customerId: null, assigneeId: null,
-      dateFrom: '', dateTo: '', sortBy: 'order_date', sortDir: 'desc',
+      dateFrom: '', dateTo: '', sortBy: 'created_at', sortDir: 'desc',
     }
     pagination.value.currentPage = 1
     return fetchOrders(1)
@@ -387,7 +387,7 @@ export const useOrderStore = defineStore('orders', () => {
   }
 
   function setSorting(sortField, sortOrder) {
-    const sortableFields = ['order_date', 'total_amount', 'status', 'priority', 'customer_id']
+    const sortableFields = ['created_at', 'order_date', 'total_amount', 'status', 'priority', 'customer_id']
     if (!sortableFields.includes(sortField)) return
     filters.value.sortBy = sortField
     filters.value.sortDir = sortOrder === 1 ? 'asc' : 'desc'

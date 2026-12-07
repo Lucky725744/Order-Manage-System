@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
-use App\Models\IdentifierSequence;
 use App\Models\Product;
 use App\Events\OrderActivityOccurred;
 use App\Support\OrderStatusHelper;
@@ -23,7 +22,7 @@ class OrderService
     public function __construct(
         private readonly InventoryService $inventoryService,
         private readonly SystemOptionsService $systemOptionsService,
-        private readonly IdentifierSequenceService $sequences,
+        private readonly OrderNumberService $orderNumbers,
     ) {}
 
     public function create(array $data): Order
@@ -76,7 +75,7 @@ class OrderService
 
             $customer = Customer::query()->where('is_active', true)->findOrFail($data['customer_id']);
             $order = Order::create([
-                'order_number' => $this->generateOrderNumber(),
+                'order_number' => $this->orderNumbers->next(),
                 'customer_id' => $customer->id,
                 'assigned_to' => $data['assigned_to'] ?? null,
                 'order_date' => $data['order_date'],
@@ -325,24 +324,6 @@ class OrderService
     private function notifyOrderUsers(Order $order, string $action, string $title, string $message, array $recipientIds): void
     {
         Event::dispatch(new OrderActivityOccurred($order, $action, $title, $message, $recipientIds));
-    }
-
-    private function generateOrderNumber(): string
-    {
-        $timezone = config('app.timezone', 'Asia/Kolkata');
-        $datePart = now($timezone)->format('Ymd');
-        $prefix = "ORD-{$datePart}-";
-
-        $sequenceName = 'order-'.$datePart;
-        $initial = 1;
-        if (! IdentifierSequence::query()->whereKey($sequenceName)->exists()) {
-            $lastOrderNumber = Order::withTrashed()->where('order_number', 'like', $prefix.'%')->max('order_number');
-            if ($lastOrderNumber) {
-                $initial = (int) substr($lastOrderNumber, strlen($prefix)) + 1;
-            }
-        }
-
-        return $prefix.str_pad((string) $this->sequences->next($sequenceName, $initial), 6, '0', STR_PAD_LEFT);
     }
 
     private function applyTax(array $lines, int $subtotalCents, int $discountCents, float $taxRate): array

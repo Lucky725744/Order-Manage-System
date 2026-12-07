@@ -47,7 +47,7 @@ paths:
         - { in: query, name: assigned_to, schema: { type: integer } }
         - { in: query, name: date_from, schema: { type: string, format: date } }
         - { in: query, name: date_to, schema: { type: string, format: date } }
-        - { in: query, name: sort, schema: { type: string, enum: [order_date, total_amount, status, priority, customer_id] } }
+        - { in: query, name: sort, schema: { type: string, enum: [created_at, order_date, total_amount, status, priority, customer_id], default: created_at } }
         - { in: query, name: direction, schema: { type: string, enum: [asc, desc] } }
         - { in: query, name: per_page, schema: { type: integer, maximum: 100 } }
       responses:
