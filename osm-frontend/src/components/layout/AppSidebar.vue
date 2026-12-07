@@ -15,8 +15,8 @@ onMounted(() => notifications.fetchUnreadCount())
 
 <template>
   <aside class="sidebar" :class="{ 'mobile-open': mobileOpen }" @click="emit('navigate')">
-    <RouterLink class="brand" to="/" aria-label="Orderly home">
-      <span class="brand-mark">O</span><span>orderly<span class="brand-dot">.</span></span>
+    <RouterLink class="brand" to="/" aria-label="OMS Order Management System home">
+      <span class="brand-mark">O</span><span>OMS</span>
     </RouterLink>
     <div class="nav-caption">WORKSPACE</div>
     <nav class="navigation" aria-label="Main navigation">

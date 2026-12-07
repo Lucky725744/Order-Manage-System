@@ -22,7 +22,7 @@ async function submit() {
 <template>
   <main class="login-page">
     <section class="login-aside">
-      <RouterLink class="brand brand-light" to="/login"><span class="brand-mark">O</span><span>orderly<span class="brand-dot">.</span></span></RouterLink>
+      <RouterLink class="brand brand-light" to="/login" aria-label="OMS Order Management System"><span class="brand-mark">O</span><span>OMS</span></RouterLink>
       <div class="login-story"><div class="eyebrow light-eyebrow"><span></span> ORDER MANAGEMENT, MADE CLEAR</div><h1>Bring every order<br />into <em>focus.</em></h1><p>A calmer way to manage customers, products and the work that connects them.</p><div class="story-decoration"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit-core">O</div><span class="orbit-dot dot-one"></span><span class="orbit-dot dot-two"></span></div></div>
       <div class="aside-footer">A LITTLE MORE ORDER IN YOUR DAY <span>✦</span></div>
     </section>
@@ -34,7 +34,7 @@ async function submit() {
           <button class="primary-button login-submit" type="submit" :disabled="auth.isLoading"><span>{{ auth.isLoading ? 'Signing in…' : 'Sign in to workspace' }}</span><span class="button-arrow">→</span></button>
         </form><div class="login-secure"><span>⌑</span> Secure access to your organization</div>
       </div>
-      <div class="login-copyright">© {{ new Date().getFullYear() }} Orderly <span>·</span> Built for teams that get things done</div>
+      <div class="login-copyright">© {{ new Date().getFullYear() }} OMS <span>·</span> Order Management System</div>
     </section>
   </main>
 </template>
