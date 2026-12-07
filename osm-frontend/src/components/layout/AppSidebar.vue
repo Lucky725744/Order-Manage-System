@@ -1,11 +1,16 @@
 <script setup>
+import { onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useNotificationStore } from '@/stores/notificationStore'
 
 const route = useRoute()
 const auth = useAuthStore()
+const notifications = useNotificationStore()
 defineProps({ mobileOpen: Boolean })
 const emit = defineEmits(['navigate'])
+
+onMounted(() => notifications.fetchUnreadCount())
 </script>
 
 <template>
@@ -42,6 +47,7 @@ const emit = defineEmits(['navigate'])
       <RouterLink class="nav-link" :class="{ active: route.name === 'notifications' }" to="/notifications">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
         <span>Notifications</span>
+        <span v-if="notifications.unreadCount" class="ml-auto rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-semibold leading-4 text-white" :aria-label="`${notifications.unreadCount} unread notifications`">{{ notifications.unreadCount > 99 ? '99+' : notifications.unreadCount }}</span>
       </RouterLink>
       <RouterLink v-if="auth.hasPermission('can-view-audit-logs')" class="nav-link" :class="{ active: route.name === 'audit-logs' }" to="/audit-logs">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/><path d="M7 2v4m10-4v4"/></svg>

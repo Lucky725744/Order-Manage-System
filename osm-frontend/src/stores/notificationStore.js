@@ -17,6 +17,17 @@ export const useNotificationStore = defineStore('notifications', () => {
   const error = ref('')
   const totalPages = computed(() => Math.max(1, Math.ceil(pagination.value.total / pagination.value.perPage)))
 
+  async function fetchUnreadCount() {
+    if (!auth.token) return
+
+    try {
+      const response = await notificationApi.list(auth.token, { filter: 'unread', page: 1, perPage: 1 })
+      unreadCount.value = response.data.unread_count || 0
+    } catch (requestError) {
+      error.value = requestError.message || 'Unable to load notifications.'
+    }
+  }
+
   async function fetchNotifications(page = pagination.value.currentPage) {
     loading.value = true
     error.value = ''
@@ -110,6 +121,6 @@ export const useNotificationStore = defineStore('notifications', () => {
 
   return {
     notifications, filter, pagination, unreadCount, loading, updating, error, totalPages,
-    fetchNotifications, setFilter, markAsRead, markAllAsRead, changePage, title, description, target, formatDate,
+    fetchUnreadCount, fetchNotifications, setFilter, markAsRead, markAllAsRead, changePage, title, description, target, formatDate,
   }
 })
