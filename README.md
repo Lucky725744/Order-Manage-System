@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 # Order Management System
 
 Business Thrust Order Management System (OMS) built with a Laravel 12 JSON API and a Vue 3 single-page application. The API uses MySQL, Laravel Sanctum, and permission middleware. The frontend uses Vue Router, Pinia, PrimeVue, and Tailwind CSS.
@@ -200,6 +201,8 @@ npm run build
 
 AI tools may be used to assist development, but generated changes should be reviewed and validated by the project author. The implementation trade-offs and behavior relevant to running the system are summarized in this README and the Technical Notes document.
 =======
+=======
+>>>>>>> origin/features/UAT-Environment
 # Order Management System API
 
 Laravel API for order, customer, product, inventory, user, role, notification, and audit workflows. MySQL is the default runtime database. The frontend is in `../osm-frontend`.
@@ -239,4 +242,7 @@ php artisan test
 ## Trade-offs and AI usage
 
 The implementation favors Laravel transactions, row locks, indexed relational filters, and ordinary paginated CRUD lists. Order activity uses cursor pagination. Search currently uses SQL `LIKE`, which is portable but is not an indexed full-text search; a dedicated search index is a future option for substantially larger catalogs. AI tools assisted with implementation and documentation drafting; code and behavior were reviewed and adjusted in the repository, and the automated suite should be run before submission.
+<<<<<<< HEAD
 >>>>>>> d01a069 (Updated:root)
+=======
+>>>>>>> origin/features/UAT-Environment
