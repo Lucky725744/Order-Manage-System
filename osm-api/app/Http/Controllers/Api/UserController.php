@@ -92,6 +92,10 @@ class UserController extends Controller
 
     public function destroy(User $user)
     {
+        if ($user->hasRole('admin')) {
+            return ApiResponse::error('Admin accounts cannot be deleted.', null, 403);
+        }
+
         $before = ['is_active' => $user->is_active];
         DB::transaction(function () use ($user, $before) {
             $user->is_active = false;

@@ -68,7 +68,7 @@ const store = useUserStore()
         <div class="flex items-center gap-1">
           <Button label="Edit" size="small" text @click.stop="store.openEditForm(data)" />
           <Button label="View" size="small" text @click.stop="store.openUserDetail(data)" />
-          <Button label="Delete" size="small" severity="danger" text :disabled="!data.is_active" @click.stop="store.deleteUser(data.id)" />
+          <Button v-if="!data.roles?.some((role) => role.slug === 'admin')" label="Delete" size="small" severity="danger" text :disabled="!data.is_active" @click.stop="store.deleteUser(data.id)" />
         </div>
       </template>
     </Column>

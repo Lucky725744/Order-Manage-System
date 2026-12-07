@@ -20,6 +20,7 @@ async function submitOrder() {
   const order = await store.submitWizard()
   if (order) router.push({ name: 'order-detail', params: { id: order.id } })
 }
+
 </script>
 
 <template>

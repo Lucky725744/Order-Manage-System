@@ -21,9 +21,6 @@ watch(
   { immediate: true },
 )
 
-async function deleteAndReturn() {
-  if (await store.deleteOrder(route.params.id)) router.push({ name: 'orders' })
-}
 </script>
 
 <template>
@@ -37,7 +34,6 @@ async function deleteAndReturn() {
         <div class="flex flex-wrap gap-2">
           <Button label="Back to orders" severity="secondary" outlined @click="router.push({ name: 'orders' })" />
           <RouterLink v-if="store.canEditOrder() && store.currentOrder" :to="{ name: 'order-edit', params: { id: store.currentOrder.id } }" class="inline-flex items-center rounded-lg border border-surface-300 px-4 py-2 text-sm font-medium text-surface-700 hover:bg-surface-50 dark:border-surface-600 dark:text-slate-200 dark:hover:bg-surface-800">Edit</RouterLink>
-          <Button v-if="store.canDeleteOrder()" label="Delete" severity="danger" outlined @click="deleteAndReturn" />
         </div>
       </header>
 

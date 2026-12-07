@@ -195,7 +195,7 @@ export const useUserStore = defineStore('users', () => {
 
   async function deleteUser(userId) {
     const user = users.value.find((item) => item.id === userId)
-    if (!user) return false
+    if (!user || user.roles?.some((role) => role.slug === 'admin')) return false
 
     return confirmation.confirm({
       title: 'Delete user?',
