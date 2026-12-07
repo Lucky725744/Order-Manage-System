@@ -29,8 +29,8 @@ async function submit() {
     <section class="login-main">
       <div class="login-form-wrap"><div class="eyebrow"><span></span> YOUR WORKSPACE AWAITS</div><h2>Welcome back</h2><p class="login-subtitle">Sign in to continue to your workspace.</p>
         <form class="login-form" @submit.prevent="submit">
-          <label for="email">Email address</label><input id="email" v-model.trim="email" type="email" autocomplete="username" placeholder="you@company.com" required />
-          <div class="password-label"><label for="password">Password</label></div><input id="password" v-model="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+          <label for="email">Email address</label><input id="email" v-model.trim="email" type="email" autocomplete="username" required />
+          <div class="password-label"><label for="password">Password</label></div><input id="password" v-model="password" type="password" autocomplete="current-password" required />
           <button class="primary-button login-submit" type="submit" :disabled="auth.isLoading"><span>{{ auth.isLoading ? 'Signing in…' : 'Sign in to workspace' }}</span><span class="button-arrow">→</span></button>
         </form><div class="login-secure"><span>⌑</span> Secure access to your organization</div>
       </div>
