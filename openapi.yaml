@@ -1,0 +1,124 @@
+openapi: 3.1.0
+info:
+  title: Order Management System API
+  version: 1.0.0
+  description: Laravel OMS API. Authenticated routes require a Sanctum bearer token and the relevant role permission.
+servers:
+  - url: http://localhost:8000/api
+security:
+  - bearerAuth: []
+paths:
+  /login:
+    post:
+      security: []
+      summary: Create a bearer token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                device_name: { type: string }
+      responses:
+        '200': { description: Authenticated user and token }
+        '401': { description: Invalid credentials }
+  /logout:
+    post:
+      summary: Revoke the current token
+      responses:
+        '200': { description: Token revoked }
+  /me:
+    get:
+      summary: Get current user and permissions
+      responses:
+        '200': { description: Authenticated user }
+  /orders:
+    get:
+      summary: Search and paginate orders
+      parameters:
+        - { in: query, name: search, schema: { type: string } }
+        - { in: query, name: status, schema: { type: string } }
+        - { in: query, name: priority, schema: { type: string } }
+        - { in: query, name: customer_id, schema: { type: integer } }
+        - { in: query, name: assigned_to, schema: { type: integer } }
+        - { in: query, name: date_from, schema: { type: string, format: date } }
+        - { in: query, name: date_to, schema: { type: string, format: date } }
+        - { in: query, name: sort, schema: { type: string, enum: [created_at, order_date, total_amount, status, priority, customer_id], default: created_at } }
+        - { in: query, name: direction, schema: { type: string, enum: [asc, desc] } }
+        - { in: query, name: per_page, schema: { type: integer, maximum: 100 } }
+      responses:
+        '200': { description: Paginated orders }
+    post:
+      summary: Create order and reserve inventory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderWrite' }
+      responses:
+        '201': { description: Created order }
+        '422': { description: Validation or inventory error }
+  /orders/{order}/activity:
+    get:
+      summary: Cursor-paginated order notes, status changes, and audit events
+      parameters:
+        - { in: path, name: order, required: true, schema: { type: integer } }
+        - { in: query, name: cursor, schema: { type: string } }
+        - { in: query, name: per_page, schema: { type: integer, maximum: 100 } }
+      responses:
+        '200': { description: Activity events and next cursor }
+  /customers:
+    get:
+      summary: Search and paginate customers
+      parameters:
+        - { in: query, name: search, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer } }
+        - { in: query, name: per_page, schema: { type: integer, maximum: 100 } }
+      responses:
+        '200': { description: Paginated customers }
+  /products:
+    get:
+      summary: Search and paginate products
+      parameters:
+        - { in: query, name: search, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer } }
+        - { in: query, name: per_page, schema: { type: integer, maximum: 100 } }
+      responses:
+        '200': { description: Paginated products }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum token
+  schemas:
+    OrderWrite:
+      type: object
+      required: [customer_id, order_date, items]
+      properties:
+        customer_id: { type: integer }
+        assigned_to: { type: [integer, 'null'] }
+        order_date: { type: string, format: date }
+        priority: { type: string, enum: [low, normal, high, urgent] }
+        discount_amount: { type: number, minimum: 0 }
+        tax_rate: { type: number, minimum: 0, maximum: 100 }
+        notes: { type: string, maxLength: 10000 }
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [product_id, quantity]
+            properties:
+              product_id: { type: integer }
+              quantity: { type: number, exclusiveMinimum: 0, maximum: 1000000 }
+    Error:
+      type: object
+      properties:
+        success: { type: boolean, const: false }
+        message: { type: string }
+        errors: { type: object }
