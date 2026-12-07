@@ -28,7 +28,7 @@ composer install
 cp .env.example .env
 ```
 
-Edit `osm-api/.env` and set the MySQL database name, username, and password. Create that database in MySQL first. Set `SEED_ADMIN_PASSWORD` to a local development password before running the seeders. Do not use demo credentials in a deployed environment.
+Edit `osm-api/.env` and set the MySQL database name, username, and password. Create that database in MySQL first. The sample seed password is `Lucky@1234`; override `SEED_ADMIN_PASSWORD` if you want a different local password. Do not use demo credentials in a deployed environment.
 
 ```bash
 php artisan key:generate
@@ -43,7 +43,19 @@ cd osm-api
 php artisan queue:work
 ```
 
-The seed data includes users for the available roles, at least 100 customers, at least 50 products, and 500 orders with related items, status history, notes, and audit records. Seeded accounts use the configured seed password. Check `osm-api/database/seeders/` for the account names and roles.
+The seed data includes users for the available roles, at least 100 customers, at least 50 products, and 500 orders with related items, status history, notes, and audit records.
+
+### Seeded role login credentials
+
+Use these accounts to sign in at the frontend login page.
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@example.test` by default; configurable with `SEED_ADMIN_EMAIL` | `Lucky@1234` by default |
+| Manager | `manager@oms.local` | `Lucky@1234` by default |
+| Staff | `staff@oms.local` | `Lucky@1234` by default |
+
+Set `SEED_ADMIN_PASSWORD` in `osm-api/.env` to override the password. The seeder uses `firstOrCreate`, so rerunning it does not change passwords for accounts that already exist; use the password set when those accounts were first created. These credentials are for local development only.
 
 ### 2. Start the frontend
 
