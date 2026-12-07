@@ -1,0 +1,1 @@
+import{a as e,j as t}from"./index-BlvV4jrY.js";function n(n,r){r.forEach(({key:r,severity:i=`error`,summary:a})=>{t(()=>n[r],t=>{t&&e({severity:i,summary:a,detail:t})})})}export{n as t};
