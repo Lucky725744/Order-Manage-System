@@ -66,7 +66,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-The frontend environment variable `VITE_API_BASE_URL` should point to the API, normally `http://localhost:8000/api`. Vite prints the local frontend URL when it starts.
+The frontend environment variable `VITE_API_BASE_URL` should point to the API, normally `http://localhost:8000/api` in development. Production builds default to the current site's `/api`; set `VITE_API_BASE_URL` at build time if the API is hosted on another domain. Vite prints the local frontend URL when it starts.
 
 ### Environment configuration
 

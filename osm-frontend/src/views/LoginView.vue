@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { showToast } from '@/utils/toast'
@@ -9,10 +9,17 @@ const route = useRoute()
 const router = useRouter()
 const email = ref('')
 const password = ref('')
+
+onMounted(() => {
+  if (route.query.redirect === '') router.replace({ name: 'login' })
+})
+
 async function submit() {
   try {
     await auth.login({ email: email.value, password: password.value })
-    await router.replace(typeof route.query.redirect === 'string' ? route.query.redirect : '/')
+    const redirect = route.query.redirect
+    const destination = typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/'
+    await router.replace(destination)
   } catch (error) {
     showToast({ severity: 'error', summary: 'Sign in failed', detail: error.message || 'Please try again.' })
   }

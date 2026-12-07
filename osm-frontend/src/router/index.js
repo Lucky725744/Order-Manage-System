@@ -40,7 +40,12 @@ router.beforeEach(async (to) => {
 
   if (to.meta.permission && !auth.hasPermission(to.meta.permission)) return { name: 'dashboard' }
 
-  if (to.meta.guestOnly && auth.isAuthenticated) return { name: 'dashboard' }
+  if (to.meta.guestOnly && auth.isAuthenticated) {
+    const redirect = to.query.redirect
+    return typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
+      ? redirect
+      : { name: 'dashboard' }
+  }
   return true
 })
 

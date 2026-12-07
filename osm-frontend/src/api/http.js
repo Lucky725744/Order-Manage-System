@@ -1,4 +1,5 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api').replace(/\/$/, '')
+const defaultApiBaseUrl = import.meta.env.PROD ? `${window.location.origin}/api` : 'http://localhost:8000/api'
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || defaultApiBaseUrl).replace(/\/$/, '')
 
 export class ApiError extends Error {
   constructor(message, status, payload) {

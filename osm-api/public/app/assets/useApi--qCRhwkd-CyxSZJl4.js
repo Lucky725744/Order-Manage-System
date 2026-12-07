@@ -1,0 +1,1 @@
+import{S as e,n as t,r as n}from"./index-BcTTMuhS.js";function r(){return e(n)}function i(n){return e(t)}export{r as n,i as t};
