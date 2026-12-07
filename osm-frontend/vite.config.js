@@ -12,7 +12,7 @@ export default defineConfig({
     },
   },
   build: {
-    outDir: 'public',
+    outDir: '../osm-api/public/app',
     emptyOutDir: true,
   },
 })
