@@ -6,6 +6,8 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderStatusHistory;
 use App\Models\Product;
+use App\Models\InventoryMovement;
+use App\Services\AuditLogService;
 use App\Events\OrderActivityOccurred;
 use App\Support\OrderStatusHelper;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +25,7 @@ class OrderService
         private readonly InventoryService $inventoryService,
         private readonly SystemOptionsService $systemOptionsService,
         private readonly OrderNumberService $orderNumbers,
+        private readonly AuditLogService $auditLogService,
     ) {}
 
     public function create(array $data): Order
@@ -117,6 +120,71 @@ class OrderService
             }
 
             return $order;
+        });
+    }
+
+    public function returnCompletedOrder(Order $order, array $requestedItems = []): Order
+    {
+        return DB::transaction(function () use ($order, $requestedItems): Order {
+            $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($order->status !== 'completed') {
+                throw ValidationException::withMessages(['order' => 'Only completed orders can be returned.']);
+            }
+            $items = $order->items()->orderBy('product_id')->lockForUpdate()->get();
+            $requested = collect($requestedItems)->keyBy(fn ($line) => (int) $line['item_id']);
+            if ($requested->isEmpty()) {
+                $requested = $items->filter(fn ($line) => (float) $line->quantity > (float) $line->returned_quantity)
+                    ->mapWithKeys(fn ($line) => [(int) $line->id => ['quantity' => (float) $line->quantity - (float) $line->returned_quantity]]);
+            }
+            $selected = $items->whereIn('id', $requested->keys());
+            if ($selected->count() !== $requested->count()) {
+                throw ValidationException::withMessages(['items' => 'One or more selected items do not belong to this order.']);
+            }
+            $products = Product::withTrashed()->whereIn('id', $selected->pluck('product_id')->unique())->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $refundCents = 0;
+            foreach ($selected as $item) {
+                $quantity = (float) $requested->get((int) $item->id)['quantity'];
+                $remaining = (float) $item->quantity - (float) $item->returned_quantity;
+                if ($quantity <= 0 || $quantity > $remaining + 0.00001) {
+                    throw ValidationException::withMessages(['items' => "Return quantity for {$item->product_name} must be greater than zero and no more than the unreturned quantity."]);
+                }
+                $product = $products->get($item->product_id);
+                if (! $product) {
+                    throw ValidationException::withMessages(['items' => 'A product in this order is no longer available.']);
+                }
+                $stockMilli = (int) round((float) $product->stock_quantity * 1000);
+                $quantityMilli = (int) round($quantity * 1000);
+                $product->stock_quantity = intdiv($stockMilli + $quantityMilli, 1000);
+                $product->updated_by = auth()->id();
+                $product->save();
+                InventoryMovement::create([
+                    'product_id' => $product->id, 'order_id' => $order->id, 'movement_type' => 'return',
+                    'quantity_delta' => number_format($quantityMilli / 1000, 3, '.', ''),
+                    'quantity_after' => number_format((float) $product->stock_quantity, 3, '.', ''),
+                    'reason' => 'Completed order item returned', 'created_by' => auth()->id(),
+                ]);
+                $item->returned_quantity = number_format((float) $item->returned_quantity + $quantity, 3, '.', '');
+                $item->updated_by = auth()->id();
+                $item->save();
+                $refundCents += (int) round(((float) $item->line_total * 100) * $quantity / (float) $item->quantity);
+            }
+
+            $allReturned = $order->items()->get()->every(fn ($item) => (float) $item->returned_quantity >= (float) $item->quantity - 0.00001);
+            // Keep the latest return timestamp available for both partial and full returns.
+            $order->returned_at = now();
+            if ($allReturned) {
+                $order->status = 'returned';
+            }
+            $order->returned_by = auth()->id();
+            $order->refund_amount = number_format(((int) round((float) ($order->refund_amount ?? 0) * 100) + $refundCents) / 100, 2, '.', '');
+            $order->updated_by = auth()->id();
+            $order->save();
+            $this->auditLogService->record($order, 'order.returned', null, [
+                'order_number' => $order->order_number, 'refund_amount' => number_format($refundCents / 100, 2, '.', ''),
+                'currency' => $order->currency, 'returned_by' => auth()->id(), 'returned_item_ids' => $selected->modelKeys(),
+                'fully_returned' => $allReturned,
+            ]);
+            return $order->fresh();
         });
     }
 

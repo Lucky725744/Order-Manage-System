@@ -118,6 +118,19 @@ class OrderController extends Controller
         return ApiResponse::success($order->load('statusHistories.changedBy'), 'Order status changed successfully');
     }
 
+    public function returnOrder(Request $request, Order $order)
+    {
+        abort_unless($request->user()?->hasRole('admin'), 403, 'Only administrators may return orders.');
+        $this->ensureStaffAssignment($order);
+        $data = $request->validate([
+            'items' => ['sometimes', 'array', 'min:1'],
+            'items.*.item_id' => ['required_with:items', 'integer', 'distinct'],
+            'items.*.quantity' => ['required_with:items', 'numeric', 'gt:0'],
+        ]);
+        $order = $this->orderService->returnCompletedOrder($order, $data['items'] ?? []);
+        return ApiResponse::success(OrderResource::make($order->load(['customer', 'assignedTo', 'items'])), 'Returned items restored to stock and refund recorded.');
+    }
+
     public function assign(AssignOrderRequest $request, Order $order)
     {
         $data = $request->validated();

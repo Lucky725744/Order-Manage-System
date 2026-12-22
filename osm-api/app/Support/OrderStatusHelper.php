@@ -13,6 +13,7 @@ final class OrderStatusHelper
         ['value' => 'processing', 'label' => 'Processing', 'severity' => 'info', 'icon' => 'pi pi-sync'],
         ['value' => 'ready', 'label' => 'Ready', 'severity' => 'success', 'icon' => 'pi pi-box'],
         ['value' => 'completed', 'label' => 'Completed', 'severity' => 'success', 'icon' => 'pi pi-check'],
+        ['value' => 'returned', 'label' => 'Returned', 'severity' => 'secondary', 'icon' => 'pi pi-replay'],
         ['value' => 'cancelled', 'label' => 'Cancelled', 'severity' => 'danger', 'icon' => 'pi pi-times-circle'],
     ];
 
@@ -35,6 +36,7 @@ final class OrderStatusHelper
         'processing' => ['ready', 'cancelled'],
         'ready' => ['completed', 'cancelled'],
         'completed' => [],
+        'returned' => [],
         'cancelled' => [],
     ];
 

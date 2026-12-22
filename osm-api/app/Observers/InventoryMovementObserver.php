@@ -31,9 +31,9 @@ class InventoryMovementObserver
             return;
         }
 
-        $action = ((float) $inventoryMovement->quantity_delta) < 0
-            ? 'inventory.reserved'
-            : 'inventory.released';
+        $action = $inventoryMovement->movement_type === 'return'
+            ? 'inventory.returned'
+            : (((float) $inventoryMovement->quantity_delta) < 0 ? 'inventory.reserved' : 'inventory.released');
 
         $this->auditLogService->record($inventoryMovement, $action, null, [
             'order_id' => $inventoryMovement->order_id,

@@ -26,6 +26,8 @@ class OrderResource extends JsonResource
             'tax_rate' => $this->tax_rate,
             'tax_amount' => $this->tax_amount,
             'total_amount' => $this->total_amount,
+            'returned_at' => $this->returned_at?->toISOString(),
+            'refund_amount' => $this->refund_amount,
             'customer_snapshot' => $this->customer_snapshot,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),

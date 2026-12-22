@@ -97,6 +97,7 @@ export const useOrderStore = defineStore('orders', () => {
   const canChangeStatus = computed(() => auth.hasPermission('can-change-order-status'))
   const canAddNotes = computed(() => auth.hasPermission('can-add-order-notes'))
   const canViewAuditLogs = computed(() => auth.hasPermission('can-view-audit-logs'))
+  const canReturnOrder = computed(() => auth.hasRole('admin'))
   const isStaff = computed(() => auth.hasRole('staff'))
   const currencyCode = computed(() => currentOrder.value?.currency || systemOptions.currency.code)
   const minimumOrderDate = computed(() => systemOptions.currentDate)
@@ -567,6 +568,36 @@ export const useOrderStore = defineStore('orders', () => {
     }
   }
 
+  async function returnCompletedOrder(selectedItem = null) {
+    if (!currentOrder.value || currentOrder.value.status !== 'completed' || !canReturnOrder.value) return null
+    const returnItems = selectedItem
+      ? [{ item_id: selectedItem.id, quantity: Number(selectedItem.quantity) - Number(selectedItem.returned_quantity || 0) }]
+      : (currentOrder.value.items || []).filter((item) => Number(item.quantity) > Number(item.returned_quantity || 0)).map((item) => ({ item_id: item.id, quantity: Number(item.quantity) - Number(item.returned_quantity || 0) }))
+    if (!returnItems.length) return null
+    const returnValue = selectedItem
+      ? Number(selectedItem.line_total) * returnItems[0].quantity / Number(selectedItem.quantity)
+      : (currentOrder.value.items || []).reduce((sum, item) => sum + Number(item.line_total) * (Number(item.quantity) - Number(item.returned_quantity || 0)) / Number(item.quantity), 0)
+    return confirmation.confirm({
+      title: 'Return this order?',
+      message: `Return ${selectedItem ? selectedItem.product_name : 'all remaining items'} from ${currentOrder.value.order_number}? This will restore the selected quantity to stock and record a refund of ${formatCurrency(returnValue, currentOrder.value.currency)}. Issue the refund through your payment provider.`,
+      confirmLabel: selectedItem ? 'Return product' : 'Return all items', cancelLabel: 'Cancel', severity: 'warning',
+      onConfirm: async () => {
+        workflowSaving.value = true
+        try {
+          const id = currentOrder.value.id
+          const response = await orderApi.returnOrder(auth.token, id, returnItems)
+          await loadOrderDetail(id)
+          await fetchOrders(pagination.value.currentPage)
+          showToast({ severity: 'success', summary: 'Order returned', detail: response.message })
+        } catch (requestError) {
+          throw new Error(requestError.message || 'Unable to return this order.')
+        } finally {
+          workflowSaving.value = false
+        }
+      },
+    })
+  }
+
   async function cancelOrder(remarks = statusRemarks.value) {
     if (!currentOrder.value || !availableTransitions.value.includes('cancelled')) return null
     return confirmation.confirm({
@@ -690,12 +721,12 @@ export const useOrderStore = defineStore('orders', () => {
     orders, currentOrder, customers, products, assignees, optionHasMore, filters, pagination, loading, detailLoading,
     referencesLoading, referencesError, saving, workflowSaving, error, listError, formError, notice, formMode, formData,
     wizardStep, notes, auditLogs, activityEvents, activityHasMore, activityLoading, newNote, statusDraft, statusRemarks, assigneeDraft, canCreate, canUpdate,
-    canDelete, canAssign, canChangeStatus, canAddNotes, canViewAuditLogs, isStaff, currencyCode, priorities, statuses, availableTransitions,
+    canDelete, canAssign, canChangeStatus, canAddNotes, canViewAuditLogs, canReturnOrder, isStaff, currencyCode, priorities, statuses, availableTransitions,
     priorityOptions, statusOptions, transitionOptions, lineItems, subtotal, discountTotal, taxTotal, grandTotal, itemsChanged, minimumOrderDate,
     fetchOrders, fetchFilterOptions, fetchFormOptions, searchOptions, loadMoreOptions, fetchOrderById, fetchOrderNotes, fetchOrderAuditLogs, fetchOrderActivity, loadOrderDetail, initializeForm,
     loadListPage, resetFilters, applyFilters, changePage, setSorting, addLineItem, removeLineItem, setLineProduct, setLineQuantity,
     validateStep, nextStep, previousStep, createOrder, updateOrder, submitWizard, changeOrderStatus,
-    assignOrder, cancelOrder, addOrderNote, deleteOrder, canEditOrder, canDeleteOrder, getProduct,
+    assignOrder, cancelOrder, returnCompletedOrder, addOrderNote, deleteOrder, canEditOrder, canDeleteOrder, getProduct,
     formatCurrency, formatDate, customerName, customerNameById, assigneeNameById, prioritySeverity, statusSeverity, statusMeta, priorityMeta,
   }
 })

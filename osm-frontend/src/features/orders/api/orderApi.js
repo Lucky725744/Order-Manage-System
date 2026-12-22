@@ -62,6 +62,10 @@ export const orderApi = {
     return apiRequest(`orders/${orderId}/status`, { token, method: 'POST', body: JSON.stringify(data) })
   },
 
+  returnOrder(token, orderId, items) {
+    return apiRequest(`orders/${orderId}/return`, { token, method: 'POST', body: JSON.stringify({ items }) })
+  },
+
   assign(token, orderId, assignedTo) {
     return apiRequest(`orders/${orderId}/assign`, {
       token,

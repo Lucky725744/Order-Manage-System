@@ -52,6 +52,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('orders/{order}', [OrderController::class, 'update'])->middleware('can:can-update-orders');
     Route::delete('orders/{order}', [OrderController::class, 'destroy'])->middleware('can:can-delete-orders');
     Route::post('orders/{order}/status', [OrderController::class, 'changeStatus'])->middleware('can:can-change-order-status');
+    Route::post('orders/{order}/return', [OrderController::class, 'returnOrder'])->middleware('can:can-change-order-status');
     Route::post('orders/{order}/assign', [OrderController::class, 'assign'])->middleware('can:can-assign-orders');
 
     Route::get('orders/{order}/notes', [OrderNoteController::class, 'index'])->middleware('can:can-view-orders');

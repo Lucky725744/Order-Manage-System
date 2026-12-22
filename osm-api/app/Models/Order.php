@@ -25,7 +25,7 @@ class Order extends Model
     use SoftDeletes;
     use TracksUserChanges;
 
-    protected $fillable = ['order_number', 'customer_id', 'assigned_to', 'order_date', 'status', 'priority', 'currency', 'subtotal', 'discount_amount', 'tax_rate', 'tax_amount', 'total_amount', 'customer_snapshot', 'notes', 'created_by', 'updated_by', 'deleted_by'];
+    protected $fillable = ['order_number', 'customer_id', 'assigned_to', 'order_date', 'status', 'priority', 'currency', 'subtotal', 'discount_amount', 'tax_rate', 'tax_amount', 'total_amount', 'customer_snapshot', 'notes', 'returned_at', 'returned_by', 'refund_amount', 'created_by', 'updated_by', 'deleted_by'];
 
     protected $appends = ['allowed_next_statuses', 'currency_symbol', 'locale'];
 
@@ -38,7 +38,7 @@ class Order extends Model
 
     protected function casts(): array
     {
-        return ['order_date' => 'datetime', 'customer_snapshot' => 'array', 'subtotal' => 'decimal:2', 'discount_amount' => 'decimal:2', 'tax_rate' => 'decimal:4', 'tax_amount' => 'decimal:2', 'total_amount' => 'decimal:2'];
+        return ['order_date' => 'datetime', 'returned_at' => 'datetime', 'customer_snapshot' => 'array', 'subtotal' => 'decimal:2', 'discount_amount' => 'decimal:2', 'tax_rate' => 'decimal:4', 'tax_amount' => 'decimal:2', 'total_amount' => 'decimal:2', 'refund_amount' => 'decimal:2'];
     }
 
     protected function currency(): Attribute

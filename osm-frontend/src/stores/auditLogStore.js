@@ -6,9 +6,9 @@ import { showToast } from '@/utils/toast'
 
 const PER_PAGE = 10
 const ACTIONS = [
-  'order.created', 'order.updated', 'order.deleted', 'order.status_changed', 'order.assigned',
+  'order.created', 'order.updated', 'order.deleted', 'order.status_changed', 'order.assigned', 'order.returned',
   'order.note_added', 'customer.created', 'customer.updated', 'customer.deleted',
-  'product.created', 'product.updated', 'product.deleted', 'inventory.adjusted',
+  'product.created', 'product.updated', 'product.deleted', 'inventory.adjusted', 'inventory.returned',
   'user.created', 'user.updated', 'user.deleted', 'role.created', 'role.updated', 'role.deleted',
   'permission.created', 'permission.updated', 'permission.deleted',
 ]
@@ -17,6 +17,7 @@ const SUBJECTS = [
   { label: 'Orders', value: 'App\\Models\\Order' },
   { label: 'Customers', value: 'App\\Models\\Customer' },
   { label: 'Products', value: 'App\\Models\\Product' },
+  { label: 'Inventory movements', value: 'App\\Models\\InventoryMovement' },
   { label: 'Users', value: 'App\\Models\\User' },
   { label: 'Roles', value: 'App\\Models\\Role' },
   { label: 'Permissions', value: 'App\\Models\\Permission' },
